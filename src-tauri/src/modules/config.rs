@@ -162,8 +162,8 @@ pub struct UserConfig {
     /// 是否输出错误诊断上报调试日志
     #[serde(default = "default_diagnostics_error_reporting_debug")]
     pub diagnostics_error_reporting_debug: bool,
-    /// 界面语言
-    #[serde(default = "default_language")]
+    /// 兼容旧配置和导入文件，桌面界面始终使用简体中文。
+    #[serde(skip_deserializing, default = "default_language")]
     pub language: String,
     /// 默认终端
     #[serde(default = "default_default_terminal")]
@@ -600,8 +600,8 @@ pub struct UserConfig {
     /// 是否隐藏 Codex 总览中的中转站 / New API 类额度面板
     #[serde(default = "default_codex_hide_relay_quota")]
     pub codex_hide_relay_quota: bool,
-    /// 是否显示顶部推广位
-    #[serde(default = "default_top_right_ad_visible")]
+    /// 保留旧配置字段，忽略历史推广开关。
+    #[serde(skip_deserializing, default = "default_top_right_ad_visible")]
     pub top_right_ad_visible: bool,
     /// Antigravity 切号是否启用“本地落盘 + 扩展无感”且不重启
     #[serde(default = "default_antigravity_dual_switch_no_restart_enabled")]
@@ -1337,7 +1337,7 @@ fn default_codex_hide_relay_quota() -> bool {
     false
 }
 fn default_top_right_ad_visible() -> bool {
-    true
+    false
 }
 fn default_antigravity_dual_switch_no_restart_enabled() -> bool {
     false
@@ -2895,6 +2895,9 @@ where
     drop(cached);
     let (mut next_config, _file_lock_guard) = load_latest(&cached_config)?;
     patch(&mut next_config)?;
+    // 直接写入配置的插件同步也必须遵循桌面端的显示设置。
+    next_config.language = default_language();
+    next_config.top_right_ad_visible = default_top_right_ad_visible();
     next_config.codex_app_native_predictions_default_on_migrated = true;
 
     // Keep the writer transaction and cross-process file lock through commit,
@@ -3082,6 +3085,57 @@ fn clear_server_status_file(status_path: &std::path::Path) -> Result<(), String>
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(format!("清理服务状态文件失败: {}", e)),
+    }
+}
+
+#[cfg(test)]
+mod display_preferences_tests {
+    use super::{patch_runtime_state, RuntimeState, UserConfig};
+    use std::sync::RwLock;
+
+    #[test]
+    fn direct_updates_keep_fixed_preferences_on_disk_and_in_memory() {
+        let state = RwLock::new(RuntimeState {
+            actual_port: None,
+            user_config: UserConfig::default(),
+        });
+        let saved = patch_runtime_state(
+            &state,
+            |cached| Ok((cached.clone(), ())),
+            |next| {
+                assert_eq!(next.language, "zh-cn");
+                assert!(!next.top_right_ad_visible);
+                Ok(())
+            },
+            |_| {},
+            |config| {
+                config.language = "ja".into();
+                config.top_right_ad_visible = true;
+                config.theme = "dark".into();
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(saved.theme, "dark");
+        let current = state.read().unwrap();
+        assert_eq!(current.user_config.language, "zh-cn");
+        assert!(!current.user_config.top_right_ad_visible);
+    }
+
+    #[test]
+    fn old_display_preferences_cannot_restore_ads_or_switch_the_app_language() {
+        let defaults = UserConfig::default();
+        assert_eq!(defaults.language, "zh-cn");
+        assert!(!defaults.top_right_ad_visible);
+
+        let mut previous = serde_json::to_value(defaults).unwrap();
+        previous["language"] = "en-US".into();
+        previous["top_right_ad_visible"] = true.into();
+        previous["theme"] = "dark".into();
+        let restored: UserConfig = serde_json::from_value(previous).unwrap();
+        assert_eq!(restored.language, "zh-cn");
+        assert!(!restored.top_right_ad_visible);
+        assert_eq!(restored.theme, "dark");
     }
 }
 

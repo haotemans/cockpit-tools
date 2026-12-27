@@ -2117,8 +2117,8 @@ fn qoder_display_info(
         )),
     );
 
-    let credits_label = if lang == "zh" || lang == "zh-CN" {
-        "套餐内 Credits"
+    let credits_label = if is_chinese_lang(lang) {
+        "套餐内积分"
     } else {
         "Credits"
     };
@@ -2142,8 +2142,8 @@ fn qoder_display_info(
         None,
     );
 
-    let addon_label = if lang == "zh" || lang == "zh-CN" {
-        "附加 Credits"
+    let addon_label = if is_chinese_lang(lang) {
+        "附加积分"
     } else {
         "Add-on Credits"
     };
@@ -2183,7 +2183,7 @@ fn qoder_display_info(
         json_nested_f64(&account.auth_credit_usage_raw, &["resourcePackage", "used"]),
         json_nested_f64(&account.auth_user_plan_raw, &["orgResourcePackage", "used"]),
     ]);
-    let shared_label = if lang == "zh" || lang == "zh-CN" {
+    let shared_label = if is_chinese_lang(lang) {
         "共享资源包"
     } else {
         "Shared Package"
@@ -2455,7 +2455,7 @@ fn build_trae_display_info(lang: &str, platform: PlatformId) -> AccountDisplayIn
                 .map(|ts| format_reset_time_from_ts(lang, Some(ts)));
             quota_lines.push(format_quota_line(
                 lang,
-                if lang == "zh" || lang == "zh-CN" {
+                if is_chinese_lang(lang) {
                     "配额"
                 } else {
                     "Quota"
@@ -2471,7 +2471,7 @@ fn build_trae_display_info(lang: &str, platform: PlatformId) -> AccountDisplayIn
                 .map(|ts| format_reset_time_from_ts(lang, Some(ts)));
             quota_lines.push(format_quota_line(
                 lang,
-                if lang == "zh" || lang == "zh-CN" {
+                if is_chinese_lang(lang) {
                     "配额"
                 } else {
                     "Quota"

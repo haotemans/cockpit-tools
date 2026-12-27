@@ -9,7 +9,6 @@ import { persistPrivacyModeEnabled } from '../../utils/privacy';
 import { AnnouncementCenter } from '../AnnouncementCenter';
 import { useWorkspace } from './WorkspaceProvider';
 import { WorkspaceMark } from './WorkspaceMark';
-import { WorkspaceRelay } from './WorkspaceRelay';
 import { WorkspaceOverview } from './WorkspaceOverview';
 import { WorkspaceAccounts } from './WorkspaceAccounts';
 import { WorkspaceDirectory } from './WorkspaceDirectory';
@@ -34,7 +33,7 @@ export function WorkspaceHome(props: WorkspaceHomeProps) {
   const { t } = useTranslation();
   // Re-project the same platform badges immediately when the shared style changes.
   useDurableUiSetting('agtools.codex_plan_badge_style');
-  const { view, setView, platform, setPlatform, showAccounts, requestGuide, visit } = useWorkspace();
+  const { view, setView, platform, setPlatform, showAccounts, requestGuide } = useWorkspace();
   const { privacy, pending, onNavigate } = props;
   const privacyLabel = t(privacy ? 'privacy.showSensitive' : 'privacy.hideSensitive');
   const directory = view === 'platforms';
@@ -61,11 +60,6 @@ export function WorkspaceHome(props: WorkspaceHomeProps) {
           <AnnouncementCenter onNavigate={onNavigate} variant="inline" trigger="icon" />
         </div>
       </header>
-      {starting && props.relayVisible && (
-        <section className="workspace-flight" aria-label={t('nav.apiRelay')}>
-          <WorkspaceRelay preview open={() => { visit('api-relay'); onNavigate('api-relay'); }} />
-        </section>
-      )}
       {starting && (
         <section className="workspace-first-account">
           <WorkspaceMark size={48} />

@@ -84,20 +84,20 @@ for (const platformId of ['trae', 'trae_solo', 'trae_cn', 'trae_solo_cn'] as con
       const html = renderToStaticMarkup(createElement(WorkspaceProvider, { children: createElement(TraeAccountsPage, { platformId }) }));
 
       assert.match(html, viewMode === 'grid' ? /class="ghcp-accounts-grid"/ : /<table class="account-table"/);
-      const remaining = [...html.matchAll(/<span>Total credits left<\/span><strong>([^<]+)<\/strong>/g)]
+      const remaining = [...html.matchAll(/<span>总剩余积分<\/span><strong>([^<]+)<\/strong>/g)]
         .map((match) => match[1])
         .sort();
       if (platformId === 'trae_cn' || platformId === 'trae_solo_cn') {
-        assert.deepEqual(remaining, ['--', '0', '37.5', 'Unlimited']);
-        assert.match(html, /Membership credits/);
-        assert.match(html, /Bonus credits/);
+        assert.deepEqual(remaining, ['--', '0', '37.5', '无限额度']);
+        assert.match(html, /会员积分/);
+        assert.match(html, /奖励积分/);
       } else {
         assert.deepEqual(remaining, []);
         const compactTotals = [...html.matchAll(/class="trae-compact-quota-total"[^>]*>([^<]+)<\/span>/g)]
           .map((match) => match[1]);
         assert.deepEqual(
-          compactTotals.filter((total) => total.startsWith('Credits left:') || total === 'Unlimited').sort(),
-          ['Credits left: --', 'Credits left: 0', 'Credits left: 37.5', 'Unlimited'],
+          compactTotals.filter((total) => total.startsWith('剩余') || total === '无限额度').sort(),
+          ['剩余 -- 积分', '剩余 0 积分', '剩余 37.5 积分', '无限额度'],
         );
       }
     });

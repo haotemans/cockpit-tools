@@ -26,13 +26,12 @@ type RailProps = {
   destinations: JumpTarget[];
   settings: JumpTarget;
   showJump: () => void;
-  campaign: boolean;
   tools: JumpTarget[];
   update: ReactNode;
 };
 
 export function WorkspaceRail({ shell, nav, brand, brandTitle, source, destinations, settings, showJump,
-  campaign, tools, update }: RailProps) {
+  tools, update }: RailProps) {
   const { t } = useTranslation();
   const { view, save, visit } = useWorkspace();
   const { page, narrowWindow, setPage } = shell;
@@ -75,7 +74,7 @@ export function WorkspaceRail({ shell, nav, brand, brandTitle, source, destinati
   const localApps = platforms.map(item => {
     if (item.id === 'api-relay') {
       return entry({ id: item.id, label: item.entry.label, group: '', icon: <WorkspaceIcon platform={item} />,
-        open: () => setPage(item.page) }, page === item.page, campaign && <small>{t('apiKeyFun.campaign.badge')}</small>);
+        open: () => setPage(item.page) }, page === item.page);
     }
     const service = item.id === 'codex_api_service';
     const icon = service && !item.entry.childIcon?.iconCustomDataUrl ? <Boxes size={18} /> : <WorkspaceIcon platform={item} />;

@@ -7,7 +7,6 @@ type WindowPreferences = {
   reduced_motion_enabled: boolean;
   ui_scale?: number;
   startup_page?: string;
-  top_right_ad_visible?: boolean;
 };
 
 let current: { event?: Event; read: Promise<WindowPreferences> } | undefined;

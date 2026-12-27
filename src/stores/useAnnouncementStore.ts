@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AnnouncementState } from '../types/announcement';
+import { withoutPromotions } from '../utils/apiKeyFunCampaign';
 import {
   forceRefreshAnnouncements,
   getAnnouncementState,
@@ -66,7 +67,7 @@ export const useAnnouncementStore = create<AnnouncementStoreState>((set, get) =>
       const before = get().state;
       set({ loading: true, error: null });
       try {
-        let next = await (forceRefresh ? forceRefreshAnnouncements() : getAnnouncementState());
+        let next = withoutPromotions(await (forceRefresh ? forceRefreshAnnouncements() : getAnnouncementState()));
         if (request !== read) return get().state;
         // Do not turn a just-acknowledged item back into an unread popup if
         // this snapshot was taken before its write completed.

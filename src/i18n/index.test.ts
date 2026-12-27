@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { deferred } from '../../tests/helpers/reactHookHarness';
-import { changeLanguage, getCurrentLanguage, localizedVersionJump, syncLanguage } from './index';
+import i18n, { changeLanguage, getCurrentLanguage, initI18n, localizedVersionJump, supportedLanguages, syncLanguage } from './index';
 
-test('a delayed startup read cannot overwrite a later language selection', async t => {
-  const storage = new Map<string, string>();
+test('startup ignores an older locale and loads only Simplified Chinese', async t => {
+  const storage = new Map([['app-language', 'ja']]);
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
@@ -14,19 +14,26 @@ test('a delayed startup read cannot overwrite a later language selection', async
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => storage.set(key, value),
   } });
+  await initI18n();
+  assert.deepEqual(supportedLanguages, ['zh-cn']);
+  assert.equal(i18n.language, 'zh-cn');
+  assert.equal(i18n.resolvedLanguage, 'zh-cn');
+  assert.equal(i18n.t('common.refresh'), '刷新');
+  assert.equal(i18n.hasResourceBundle('en', 'translation'), false);
+  assert.equal(storage.get('app-language'), 'zh-cn');
   const loaded = deferred<string>();
   const pending = syncLanguage(loaded.promise);
   await changeLanguage('en-US');
-  loaded.resolve('zh-cn');
+  loaded.resolve('zh-tw');
   assert.equal(await pending, undefined);
-  assert.equal(getCurrentLanguage(), 'en');
-  assert.equal(storage.get('app-language'), 'en');
+  assert.equal(getCurrentLanguage(), 'zh-cn');
+  assert.equal(storage.get('app-language'), 'zh-cn');
   assert.equal(await syncLanguage(' '), undefined);
   assert.equal(await syncLanguage('zh-CN'), 'zh-cn');
   assert.equal(storage.get('app-language'), 'zh-cn');
 });
 
-test('upgrade notification uses the saved language before a slow OS settings read and honors newer edits', async t => {
+test('an upgrade from a different locale keeps Chinese and does not announce a language switch', async t => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
   const events: string[] = [];
   const window = new EventTarget();
@@ -41,8 +48,8 @@ test('upgrade notification uses the saved language before a slow OS settings rea
   const startup = syncLanguage(delayed.promise);
   const jump = { previous_version: '1.6.8', current_version: '1.6.9', language: 'en-US' };
   assert.equal(await localizedVersionJump(Promise.resolve(jump)), jump);
-  assert.equal(getCurrentLanguage(), 'en');
-  assert.deepEqual(events, ['en']);
+  assert.equal(getCurrentLanguage(), 'zh-cn');
+  assert.deepEqual(events, []);
   delayed.resolve('zh-cn');
   assert.equal(await startup, undefined);
   const late = deferred<typeof jump>();
@@ -53,6 +60,6 @@ test('upgrade notification uses the saved language before a slow OS settings rea
   assert.equal(getCurrentLanguage(), 'zh-cn');
   const pending = syncLanguage(Promise.resolve('en'));
   await localizedVersionJump(Promise.resolve(null));
-  assert.equal(await pending, 'en');
-  assert.deepEqual(events, ['en']);
+  assert.equal(await pending, 'zh-cn');
+  assert.deepEqual(events, []);
 });

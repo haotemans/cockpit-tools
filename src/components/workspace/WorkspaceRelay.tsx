@@ -7,16 +7,14 @@ import { APIKEY_FUN_DIRECT_ENDPOINT, APIKEY_FUN_GLOBAL_ENDPOINT, buildApiKeyFunP
 import {
   formatNumber, maskKey, prefillRelayTarget, selectedRelayKey, usagePrimaryValue, useApiKeyFunReadings, useRelaySelection,
 } from '../apiKeyFun/useApiKeyFunReadings';
-import { ApiKeyFunRegisterButton } from '../apiKeyFun/ApiKeyFunPromotionHeader';
 import apiKeyFunIcon from '../../assets/icons/apikey-fun.png';
 import './workspaceRelay.css';
 
 interface Props {
   open: () => void;
-  preview?: boolean;
 }
 
-export function WorkspaceRelay({ open, preview = false }: Props) {
+export function WorkspaceRelay({ open }: Props) {
   const { t } = useTranslation();
   const [keys, setKeys] = useState<ManagedApiKey[]>([]);
   const [load, setLoad] = useState<'loading' | 'failed' | 'ready'>('loading');
@@ -24,11 +22,8 @@ export function WorkspaceRelay({ open, preview = false }: Props) {
   useRemoteConfigStore(state => state.state.relayRoutes?.revision);
   const item = selectedRelayKey(keys, keyId);
   const baseUrl = buildApiKeyFunProviderBaseUrl(mainland ? APIKEY_FUN_DIRECT_ENDPOINT : APIKEY_FUN_GLOBAL_ENDPOINT);
-  const [requested, setRequested] = useState(false);
-  // An empty account library can preview the relay without making a network request.
-  const live = !preview || requested;
   const { usage, queryingUsage, apiKeyFunModelCatalog, queryError, modelsError, retryAvailable, refresh } =
-    useApiKeyFunReadings(live && load === 'ready' ? item?.key.trim() ?? '' : '', baseUrl);
+    useApiKeyFunReadings(load === 'ready' ? item?.key.trim() ?? '' : '', baseUrl);
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribeApiKeyFunVault(setKeys);
@@ -57,7 +52,6 @@ export function WorkspaceRelay({ open, preview = false }: Props) {
         <h2><img src={apiKeyFunIcon} alt="" width={24} height={24} />{title}</h2>
         <p role={load === 'failed' ? 'alert' : 'status'}>{status}</p>
         <div className="workspace-flight-actions">
-          {!item && load === 'ready' && <ApiKeyFunRegisterButton />}
           <button type="button" className="workspace-plain-btn workspace-launch" onClick={open}>
             {manage}<ArrowUpRight size={15} />
           </button>
@@ -66,14 +60,14 @@ export function WorkspaceRelay({ open, preview = false }: Props) {
             {t('apiKeyFun.keyManager.addToCodex')}<ArrowUpRight size={15} />
           </button>}
           {item && load === 'ready' && <button type="button" className="workspace-plain-btn"
-            disabled={refreshBusy} onClick={() => live ? refresh() : setRequested(true)}>
+            disabled={refreshBusy} onClick={() => refresh()}>
             <RefreshCw size={14} className={refreshBusy ? 'spin' : ''} />
             {t(retryAvailable ? 'common.retry' : 'common.shared.refreshQuota')}
           </button>}
         </div>
       </div>
       {load === 'loading' ? loading
-        : item && load === 'ready' && live ? (
+        : item && load === 'ready' ? (
           <div className="workspace-relay-data">
             {queryingUsage ? loading : queryError ? (
               <p role="alert">{t('workspaceUi.relayUsageError')}</p>
@@ -82,10 +76,7 @@ export function WorkspaceRelay({ open, preview = false }: Props) {
             )}
             {modelsError && <p role="alert">{t('workspaceUi.relayModelsError')}</p>}
           </div>
-        ) : load === 'ready' && (
-          <p>{item ? (item.lastRemaining ? t('apiKeyFun.keyManager.lastRemaining', { value: item.lastRemaining })
-            : t('apiKeyFun.keyManager.notQueried')) : t('workspaceUi.relaySetup')}</p>
-        )}
+        ) : load === 'ready' && <p>{t('workspaceUi.relaySetup')}</p>}
     </div>
   );
 }

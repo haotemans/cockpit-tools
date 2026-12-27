@@ -17,7 +17,6 @@ import {
   lazy,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -42,8 +41,6 @@ import { CodexSwitchProgressModal } from './components/CodexSwitchProgressModal'
 import { CodexCliDaemonNotice } from './components/CodexCliDaemonNotice';
 import { CodexInstanceLaunchProgressModal } from './components/CodexInstanceLaunchProgressModal';
 import { CodexPelicanHost } from './components/codex/pelican/CodexPelicanHost';
-import { AnnouncementHost } from './components/AnnouncementCenter';
-import { TopCenterPromoBanner } from './components/TopCenterPromoBanner';
 import { RemoteEnvironmentBanner } from './components/remote-environment/RemoteEnvironmentBanner';
 import { RemoteEnvironmentManageModal } from './components/remote-environment/RemoteEnvironmentManageModal';
 import {
@@ -55,14 +52,13 @@ import type { QuickSettingsType } from './components/QuickSettingsPopover';
 import type { LogViewerMode } from './components/LogViewerModal';
 import { useMainWindowNavigation } from './hooks/useMainWindowNavigation';
 import { isPageAvailable, type Page } from './types/navigation';
-import { isTopPromoAdVisibleOnPage } from './utils/topPromoTargeting';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { listenForCodebuddyRateLimitQueries } from './utils/workbuddyLogLimits';
 import { useCodexQuotaSync } from './hooks/useCodexQuotaSync';
 import { useCodebuddyCnAccountSync } from './hooks/useCodebuddyCnAccountSync';
 import { useEasterEggTrigger } from './hooks/useEasterEggTrigger';
 import { useGlobalModal } from './hooks/useGlobalModal';
-import { changeLanguage, getCurrentLanguage, localizedVersionJump, normalizeLanguage, syncLanguage } from './i18n';
+import { localizedVersionJump } from './i18n';
 import { refreshAfterAntigravityDeletion, useAccountStore } from './stores/useAccountStore';
 import { useCodexAccountStore } from './stores/useCodexAccountStore';
 import { useClaudeAccountStore } from './stores/useClaudeAccountStore';
@@ -82,7 +78,6 @@ import { useMinimaxCodeAccountStore } from './stores/useMinimaxCodeAccountStore'
 import { useGeminiAccountStore } from './stores/useGeminiAccountStore';
 import { useZedAccountStore } from './stores/useZedAccountStore';
 import { antigravityAppPathTarget, getAntigravityRuntimeTarget, normalizeAntigravityRuntimeTarget, resolveAntigravityStartupTarget, setAntigravityRuntimeTarget } from './utils/antigravityRuntimeTarget';
-import { useTopRightAdStore } from './stores/useTopRightAdStore';
 import { useSponsorStore } from './stores/useSponsorStore';
 import { useRemoteConfigStore } from './stores/useRemoteConfigStore';
 import type { UpdateCheckResult, UpdateInfo } from './components/UpdateNotification';
@@ -357,7 +352,6 @@ interface GeneralConfig extends GeneralConfigTheme, GeneralConfigLanguage {
   antigravity_legacy_app_path: string;
   codex_app_path: string;
   codex_launch_on_switch: boolean;
-  top_right_ad_visible?: boolean;
   vscode_app_path: string;
   windsurf_app_path: string;
   kiro_app_path: string;
@@ -439,7 +433,7 @@ function getTraeAppPath(config: GeneralConfig, app: TraePlatformApp): string {
   }
 }
 
-const TOP_RIGHT_AD_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
+const SPONSOR_MODULE_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
 const REMOTE_CONFIG_FALLBACK_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const EXTERNAL_IMPORT_DEDUPE_WINDOW_MS = 30 * 1000;
 
@@ -879,20 +873,11 @@ function MainApp() {
   const updatePromptPolicyRef = useRef(new UpdatePromptPolicy());
   const externalImportHandledAtRef = useRef<Map<string, number>>(new Map());
   const { showModal, closeModal } = useGlobalModal();
-  const topRightAdState = useTopRightAdStore((state) => state.state);
-  const fetchTopRightAdState = useTopRightAdStore((state) => state.fetchState);
-  const forceRefreshTopRightAdState = useTopRightAdStore((state) => state.forceRefreshState);
   const sponsorModuleState = useSponsorStore((state) => state.state);
   const fetchSponsorModuleState = useSponsorStore((state) => state.fetchState);
   const sponsorModuleInitialized = useSponsorStore((state) => state.initialized);
   const fetchRemoteConfigState = useRemoteConfigStore((state) => state.fetchState);
   const sponsorEntryVisible = Boolean(sponsorModuleState.sponsorModule);
-  const [topRightAdVisible, setTopRightAdVisible] = useState(true);
-  const topRightAdVisibleRef = useRef<boolean | null>(null);
-  const visibleTopCenterPromoAds = useMemo(
-    () => topRightAdState.ads.filter((ad) => isTopPromoAdVisibleOnPage(ad, page)),
-    [page, topRightAdState.ads],
-  );
   const trayRefreshInFlightRef = useRef(false);
   const openPlatformLayoutModal = useCallback(() => {
     setPlatformLayoutRequestedGroupId(null);
@@ -1034,31 +1019,7 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    let disposed = false;
-
-    const syncLanguageFromConfig = async (event?: Event) => {
-      try {
-        const nextLanguage = await syncLanguage(
-          readMainWindowPreferences(event).then(config => disposed ? '' : config.language),
-        );
-        if (disposed || !nextLanguage) {
-          return;
-        }
-        window.dispatchEvent(
-          new CustomEvent('general-language-updated', { detail: { language: nextLanguage } }),
-        );
-      } catch (error) {
-        console.error('Failed to sync language config:', error);
-      }
-    };
-
-    void syncLanguageFromConfig();
     void initLocalTimeZone();
-    window.addEventListener('config-updated', syncLanguageFromConfig);
-    return () => {
-      disposed = true;
-      window.removeEventListener('config-updated', syncLanguageFromConfig);
-    };
   }, []);
 
   useEffect(() => {
@@ -1176,48 +1137,6 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    void fetchTopRightAdState();
-  }, [fetchTopRightAdState]);
-
-  useEffect(() => {
-    let disposed = false;
-
-    let latestRead = 0;
-    const loadTopRightAdVisible = async (event?: Event) => {
-      const request = ++latestRead;
-      try {
-        const config = await readMainWindowPreferences(event);
-        if (disposed || request !== latestRead) {
-          return;
-        }
-        const nextVisible = config.top_right_ad_visible ?? true;
-        const previousVisible = topRightAdVisibleRef.current;
-        topRightAdVisibleRef.current = nextVisible;
-        setTopRightAdVisible(nextVisible);
-        if (previousVisible === false && nextVisible) {
-          void forceRefreshTopRightAdState();
-        }
-      } catch (error) {
-        if (disposed || request !== latestRead) {
-          return;
-        }
-        console.error('Failed to load top-right ad visibility config:', error);
-      }
-    };
-
-    void loadTopRightAdVisible();
-    window.addEventListener('config-updated', loadTopRightAdVisible);
-    return () => {
-      disposed = true;
-      window.removeEventListener('config-updated', loadTopRightAdVisible);
-    };
-  }, [forceRefreshTopRightAdState]);
-
-  useEffect(() => {
-    void fetchSponsorModuleState();
-  }, [fetchSponsorModuleState]);
-
-  useEffect(() => {
     let disposed = false;
     let timer: number | null = null;
 
@@ -1251,25 +1170,15 @@ function MainApp() {
   }, [fetchRemoteConfigState]);
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void fetchTopRightAdState();
-      void fetchSponsorModuleState();
-    }, TOP_RIGHT_AD_REFRESH_INTERVAL_MS);
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [fetchSponsorModuleState, fetchTopRightAdState]);
+    void fetchSponsorModuleState();
+  }, [fetchSponsorModuleState]);
 
   useEffect(() => {
-    const handleLanguageChanged = () => {
-      void fetchTopRightAdState();
+    const intervalId = window.setInterval(() => {
       void fetchSponsorModuleState();
-    };
-    window.addEventListener('general-language-updated', handleLanguageChanged);
-    return () => {
-      window.removeEventListener('general-language-updated', handleLanguageChanged);
-    };
-  }, [fetchSponsorModuleState, fetchTopRightAdState]);
+    }, SPONSOR_MODULE_REFRESH_INTERVAL_MS);
+    return () => window.clearInterval(intervalId);
+  }, [fetchSponsorModuleState]);
 
   useEffect(() => {
     const handleSponsorRoutesUpdated = () => {
@@ -2679,24 +2588,6 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    return subscribeTauriEvent<string>('settings:language_changed', (event) => {
-      const nextLanguage = normalizeLanguage(String(event.payload || ''));
-      if (!nextLanguage || nextLanguage === getCurrentLanguage()) {
-        return;
-      }
-      const request = new CustomEvent('general-language-sync-requested', {
-        cancelable: true,
-        detail: { language: nextLanguage },
-      });
-      if (!window.dispatchEvent(request)) {
-        return;
-      }
-      void changeLanguage(nextLanguage);
-      window.dispatchEvent(new CustomEvent('general-language-updated', { detail: { language: nextLanguage } }));
-    });
-  }, []);
-
-  useEffect(() => {
     return subscribeTauriEvent<QuotaAlertPayload>('quota:alert', (event) => {
       const payload = event.payload;
       if (!payload || !payload.current_account_id) {
@@ -3680,8 +3571,6 @@ function MainApp() {
         onOpenLogViewer={() => setLogViewerMode('expanded')}
       />
 
-      <AnnouncementHost onNavigate={setPage} />
-
       <Suspense fallback={null}>
         <PlatformLayoutModal
           open={showPlatformLayoutModal}
@@ -3699,9 +3588,6 @@ function MainApp() {
         className="main-wrapper"
       >
         <WorkspacePreferenceNotice />
-        {topRightAdVisible && visibleTopCenterPromoAds.length > 0 ? (
-          <TopCenterPromoBanner ads={visibleTopCenterPromoAds} />
-        ) : null}
         <RemoteEnvironmentBanner
           page={page}
           onImportedAccount={(agent) => {

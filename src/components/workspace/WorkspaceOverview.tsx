@@ -195,8 +195,7 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
       id: 'api-relay', label: item.entry.label, icon: <WorkspaceIcon platform={item} />,
     });
   }
-  const showRelay = relayVisible && relayIndex >= 0 && (focusPlatform === 'api-relay' ||
-    (!active && !pending.length && !unavailable.length));
+  const showRelay = relayVisible && relayIndex >= 0 && focusPlatform === 'api-relay';
   const selected = showRelay ? tabs.find(item => item.id === 'api-relay') : source;
   const [comparison, setComparison] = useState<{ current: string; candidate: string } | null>(null);
   const activeKey = active?.current && workspaceAccountKey(active.current);
@@ -226,7 +225,7 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
           <section ref={flight} className="workspace-flight" aria-label={selected.label}>
             <WorkspacePlatformStrip options={tabs} active={selected.id}
               label={t('workspaceUi.platforms')} onChange={setFocusPlatform} />
-            {showRelay ? <WorkspaceRelay preview={focusPlatform !== 'api-relay'}
+            {showRelay ? <WorkspaceRelay
               open={() => { visit('api-relay'); onNavigate('api-relay'); }} />
               : active && source && <CurrentAccount key={active.id} source={source} account={active.current}
                 codexService={active.serviceCurrent ? codexService : undefined} emptyLabel={emptyLabel}

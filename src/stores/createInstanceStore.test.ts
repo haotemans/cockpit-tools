@@ -30,8 +30,8 @@ test('list timeouts keep the last snapshot and localize both direct and platform
   const store = createInstanceStore(createTraeInstanceService('trae_cn'), 'trae_cn');
   store.setState({ instances: [profile] });
   assert.deepEqual(await store.getState().refreshInstances(), [profile]);
-  assert.match(store.getState().error ?? '', /instance list took too long/i);
-  await assert.rejects(createPlatformInstanceService('claude').listInstances(), /instance list took too long/i);
+  assert.match(store.getState().error ?? '', /读取实例列表超时/);
+  await assert.rejects(createPlatformInstanceService('claude').listInstances(), /读取实例列表超时/);
   timeout = false;
   await store.getState().fetchInstances();
   assert.equal(store.getState().error, null);

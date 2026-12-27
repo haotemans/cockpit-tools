@@ -1176,32 +1176,16 @@ fn handle_delete_account_by_email(email: &str) -> Result<String, String> {
 }
 
 /// 处理语言设置请求
-fn handle_set_language(language: &str, source: Option<&str>) -> Result<String, String> {
-    use crate::modules::config;
-
+fn handle_set_language(language: &str, _source: Option<&str>) -> Result<String, String> {
     if language.trim().is_empty() {
         return Err("语言不能为空".to_string());
     }
 
-    // 标准化语言代码为小写，确保格式一致
-    let normalized = language.to_lowercase();
-
-    let mut changed = false;
-    config::patch_user_config(|current| {
-        changed = current.language != normalized;
-        if changed {
-            current.language = normalized.clone();
-        }
-        Ok(())
-    })?;
-
-    if !changed {
-        return Ok(format!("语言已是 {}", normalized));
-    }
-
-    broadcast_language_changed(&normalized, source.unwrap_or("ws"));
-
-    Ok(format!("语言已更新为 {}", normalized))
+    // 兼容插件的语言请求，但不能将未生效的语言广播给其他窗口。
+    Ok(format!(
+        "界面语言固定为 {}",
+        crate::modules::config::get_user_config().language
+    ))
 }
 
 #[derive(Debug, PartialEq, Eq)]

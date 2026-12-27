@@ -447,11 +447,12 @@ test('the first account picker is reserved for a completed empty read, not an un
   hydrate({ [ui.WORKSPACE_GUIDE_KEY]: '1' });
   const landing = (state: 'pending' | 'unavailable' | 'empty') => render(h(module.WorkspaceHome, {
     accounts: [], pending: state === 'pending' ? ['codex'] : [], unavailable: state === 'unavailable' ? ['codex'] : [],
-    platformCounts: counts, relayVisible: false, mask: value => value, privacy: false,
+    platformCounts: counts, relayVisible: true, mask: value => value, privacy: false,
     onNavigate: noop, onOpenLayout: noop, renderPlatform: () => null,
   }));
   const empty = landing('empty');
   assert.match(empty, /workspace-first-account/);
+  assert.doesNotMatch(empty, /workspace-relay-hero|apikey-fun-register-btn|global-promo-center/);
   assert.match(empty, /workspace-directory-grid/);
   assert.doesNotMatch(empty, /workspace-dial-face/);
   assert.match(landing('pending'), /workspace-skeleton/);
@@ -634,6 +635,8 @@ test('the relay occupies a normal platform slot, respects both saved switches an
       onNavigate: noop, onViewAccounts: noop, renderPlatform: () => null,
     }));
     assert.ok(html.includes('APIKEY.FUN'));
+    const badge = i18n.default.t('apiKeyFun.campaign.badge');
+    assert.ok(!html.includes(badge) && !moved.includes(badge));
     const { useWorkspaceCatalog } = await vite.ssrLoadModule('/src/components/workspace/useWorkspaceCatalog.tsx') as typeof import('./useWorkspaceCatalog');
     function Order() {
       const { remaining } = useWorkspaceCatalog();

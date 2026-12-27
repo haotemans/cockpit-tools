@@ -18,12 +18,10 @@ export function SettingsAppearancePanel(props: SettingsAppearancePanelProps) {
     setReducedMotionEnabled,
     setTheme,
     setThemeColor,
-    setTopRightAdVisible,
     setUiScale,
     t,
     theme,
     themeColor,
-    topRightAdVisible,
     uiScale,
   } = props;
 
@@ -94,26 +92,6 @@ export function SettingsAppearancePanel(props: SettingsAppearancePanelProps) {
                 ]}
                 onChange={(nextValue) => setTimeDisplayMode(nextValue as 'switch' | 'refresh')}
                 ariaLabel={t('settings.general.timeDisplayMode', '时间显示')}
-              />
-            </div>
-          </div>
-          <div className="settings-row">
-            <div className="row-label">
-              <div className="row-title" data-workspace-field="settings.general.topRightAdVisible">
-                {t('settings.general.topRightAdVisible', '显示顶部推广')}
-              </div>
-              <div className="row-desc">
-                {t(
-                  'settings.general.topRightAdVisibleDesc',
-                  '关闭后隐藏应用顶部推广位。'
-                )}
-              </div>
-            </div>
-            <div className="row-control">
-              <Switch
-                aria-label={t('settings.general.topRightAdVisible')}
-                checked={topRightAdVisible}
-                onChange={(e) => setTopRightAdVisible(e.target.checked)}
               />
             </div>
           </div>

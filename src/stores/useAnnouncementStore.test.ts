@@ -22,6 +22,24 @@ test.afterEach(() => {
   Reflect.deleteProperty(globalThis, 'window');
 });
 
+test('campaigns from the cache and remote feed stay out of the announcement list and unread count', async () => {
+  const items = feed('apikey-fan-double11-2026', 'registration', 'banner', 'relay', 'update');
+  items.announcements[1].action = { type: 'url', target: 'https://apikey.fan/activities/', label: '活动' };
+  items.announcements[2].type = 'promotion';
+  items.announcements[3].action = { type: 'tab', target: 'api-relay', label: '推广' };
+  items.announcements[4].action = { type: 'url', target: 'https://example.test/releases', label: '更新日志' };
+  mockIPC(command => {
+    if (command === 'announcement_get_state' || command === 'announcement_force_refresh') return items;
+    throw new Error(command);
+  });
+  for (const force of [false, true]) {
+    const result = await store.getState().fetchState(force);
+    assert.deepEqual(result.announcements.map(item => item.id), ['update']);
+    assert.deepEqual(result.unreadIds, ['update']);
+    assert.equal(result.popupAnnouncement, null);
+  }
+});
+
 test('an older fetch cannot bring back a just-read popup or discard newly delivered announcements', async () => {
   const read = deferred<AnnouncementState>();
   const write = deferred<void>();

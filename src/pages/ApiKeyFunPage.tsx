@@ -420,7 +420,7 @@ export function ApiKeyFunPage() {
   const pinLabel = t(pinned ? 'workspaceUi.unpin' : 'workspaceUi.pin');
   return (
     <div className={configured ? "apikey-fun-page is-configured" : "apikey-fun-page"}>
-      <ApiKeyFunPromotionHeader compact={configured}>
+      <ApiKeyFunPromotionHeader>
         <button type="button" className="workspace-icon-btn apikey-fun-pin" title={pinLabel} aria-label={pinLabel}
           aria-pressed={pinned} onClick={() => setPinned(!pinned)}>
           {pinned ? <PinOff size={17} /> : <Pin size={17} />}

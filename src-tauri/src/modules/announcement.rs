@@ -289,7 +289,7 @@ pub struct AnnouncementState {
     pub popup_announcement: Option<Announcement>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TopRightAdState {
     pub ad: Option<TopRightAd>,
@@ -1134,14 +1134,15 @@ pub async fn get_top_right_ad_state() -> Result<TopRightAdState, String> {
 }
 
 async fn read_top_right_ad_state(force: bool) -> Result<TopRightAdState, String> {
+    let settings = config::get_user_config();
+    if !settings.top_right_ad_visible {
+        return Ok(TopRightAdState::default());
+    }
     let current_version = env!("CARGO_PKG_VERSION");
-    let locale = config::get_user_config().language.to_lowercase();
+    let locale = settings.language.to_lowercase();
     let raw_payload = load_announcements_raw(force).await?;
     if !raw_payload.top_right_ads_enabled {
-        return Ok(TopRightAdState {
-            ad: None,
-            ads: Vec::new(),
-        });
+        return Ok(TopRightAdState::default());
     }
 
     let ad = filter_top_right_ad(

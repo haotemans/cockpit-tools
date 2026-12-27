@@ -1,8 +1,7 @@
 import { MenuBarLeftClickSetting } from '../components/MenuBarLeftClickSetting';
 import { invoke } from '@tauri-apps/api/core';
-import { normalizeLanguage } from '../i18n';
 import './settings/Settings.css';
-import { Languages, Terminal, Monitor, PanelsTopLeft, Clock3 } from 'lucide-react';
+import { Terminal, Monitor, PanelsTopLeft, Clock3 } from 'lucide-react';
 import { FloatingCardSettings, FloatingCardShowSetting } from './settings/FloatingCardSettings';
 import { StartupPageSetting } from './settings/StartupPageSetting';
 import { SettingsDropdown } from './settings/SettingsPresetDropdowns';
@@ -32,8 +31,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     handleErrorReportingEnabledChange,
     hideDockIcon,
     isMacOS,
-    language,
-    languageOptions,
     menuBarQuotaEnabled,
     menuBarLeftClickOpensMainWindow,
     setMenuBarLeftClickOpensMainWindow,
@@ -52,7 +49,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setFloatingCardShowOnStartup,
     setHideDockIcon,
     setShowTrayIcon,
-    setLanguage,
     setMenuBarQuotaEnabled,
     setRememberMainWindowState,
     setStartupMinimized,
@@ -79,24 +75,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
       aria-busy={!generalLoaded}
     >
       <div className="settings-essentials">
-        <div className="settings-row">
-          <div className="row-label">
-            <div className="row-title" data-workspace-field="settings.general.language"><Languages size={16} aria-hidden />{t('settings.general.language')}</div>
-            <div className="row-desc">{t('settings.general.languageDesc')}</div>
-          </div>
-          <div className="row-control">
-            <SettingsDropdown
-              value={language}
-              options={languageOptions.map((option) => ({
-                value: option.value,
-                label: option.label,
-              }))}
-              onChange={(nextValue) => setLanguage(normalizeLanguage(nextValue))}
-              ariaLabel={t('settings.general.language')}
-            />
-          </div>
-        </div>
-
         <div className="settings-row">
           <div className="row-label">
             <div className="row-title" data-workspace-field="settings.general.defaultTerminal"><Terminal size={16} aria-hidden />{t('settings.general.defaultTerminal', '默认终端')}</div>

@@ -11,7 +11,6 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 import { workspaceQuery } from './workspaceNavigation';
 import { useWorkspaceCatalog, WorkspaceIcon, type WorkspaceDestination } from './useWorkspaceCatalog';
 import { useWorkspace } from './WorkspaceProvider';
-import { useApiKeyFunCampaign } from '../../hooks/useApiKeyFunCampaign';
 import './workspaceDirectory.css';
 
 type DirectoryProps = Pick<WorkspaceHomeProps, 'pending' | 'unavailable' | 'platformCounts'
@@ -29,7 +28,6 @@ export function WorkspaceDirectory({
   const onlyAdded = withAccounts;
   const { favorites: pinned, remaining: others, movePin, togglePin } = useWorkspaceCatalog();
   const { visit } = useWorkspace();
-  const campaign = useApiKeyFunCampaign();
   const [query, setQuery] = useState('');
   const [preview, setPreview] = useState<PlatformId | null>(null);
   const [editing, setEditing] = useState(false);
@@ -78,8 +76,7 @@ export function WorkspaceDirectory({
             </div>
           ) : (
             <div className="workspace-catalog-count">
-              {relay ? (campaign && <span>{t('apiKeyFun.campaign.badge')}</span>)
-                : service ? <CodexServiceStat /> : isAccountPlatform(id) && (
+              {relay ? null : service ? <CodexServiceStat /> : isAccountPlatform(id) && (
                 <button type="button" className="workspace-plain-btn" title={t('dashboard.viewAllAccounts')}
                   onClick={() => onViewAccounts(id)}>
                   <Users size={14} /><span className="workspace-truncate">{countLabel}</span>

@@ -8,8 +8,6 @@ import type { Announcement, AnnouncementAction } from '../types/announcement';
 import { useAnnouncementStore } from '../stores/useAnnouncementStore';
 import { useEscCloseTopmost } from '../hooks/useEscClose';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
-import { useApiKeyFunCampaign } from '../hooks/useApiKeyFunCampaign';
-import { APIKEY_FUN_CAMPAIGN, filterApiKeyFunCampaignAnnouncement, isApiKeyFunCampaignActive } from '../utils/apiKeyFunCampaign';
 import { ModalErrorMessage } from './ModalErrorMessage';
 import './AnnouncementCenter.css';
 
@@ -98,12 +96,7 @@ function AnnouncementSurface({
   autoRefresh,
 }: AnnouncementSurfaceProps) {
   const { t } = useTranslation();
-  const rawAnnouncementState = useAnnouncementStore((state) => state.state);
-  const campaignActive = useApiKeyFunCampaign();
-  const announcementState = useMemo(
-    () => filterApiKeyFunCampaignAnnouncement(rawAnnouncementState, campaignActive),
-    [rawAnnouncementState, campaignActive],
-  );
+  const announcementState = useAnnouncementStore((state) => state.state);
   const loading = useAnnouncementStore((state) => state.loading);
   const error = useAnnouncementStore((state) => state.error);
   const markingAll = useAnnouncementStore((state) => state.markingAll);
@@ -117,7 +110,6 @@ function AnnouncementSurface({
 
   const [listOpen, setListOpen] = useState(false);
   const [detailAnnouncement, setDetailAnnouncement] = useState<Announcement | null>(null);
-  const campaignDetailInactive = detailAnnouncement?.id === APIKEY_FUN_CAMPAIGN.id && !campaignActive;
   const [detailFromList, setDetailFromList] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
   const listDialog = useRef<HTMLDivElement>(null);
@@ -275,7 +267,6 @@ function AnnouncementSurface({
   };
 
   const runAction = async (action: AnnouncementAction) => {
-    if (detailAnnouncement?.id === APIKEY_FUN_CAMPAIGN.id && !isApiKeyFunCampaignActive()) return;
     if (action.type === 'tab') {
       const targetPage = TAB_TARGET_PAGE_MAP[action.target];
       if (targetPage) {
@@ -342,7 +333,10 @@ function AnnouncementSurface({
         <div className={`announcement-center-anchor ${variant === 'inline' ? 'inline' : 'floating'}`}>
           <button
             className={trigger === 'button' ? 'announcement-trigger-btn' : 'announcement-bell-btn'}
-            onClick={() => setListOpen(true)}
+            onClick={() => {
+              setListOpen(true);
+              void refreshAnnouncements(false);
+            }}
             title={t('announcement.title', '公告')}
           >
             <Bell size={16} />
@@ -451,7 +445,7 @@ function AnnouncementSurface({
                 <ModalErrorMessage message={error} />
                 <div className="announcement-detail-time">{formatTimeAgo(detailAnnouncement.createdAt, translateText)}</div>
                 <div className="announcement-detail-content">
-                  {campaignDetailInactive ? t('apiKeyFun.campaign.inactive') : detailAnnouncement.content}
+                  {detailAnnouncement.content}
                 </div>
 
                 {detailAnnouncement.images && detailAnnouncement.images.length > 0 && (
@@ -506,7 +500,6 @@ function AnnouncementSurface({
                 {detailAnnouncement.action ? (
                   <button
                     className="btn btn-primary"
-                    disabled={campaignDetailInactive}
                     onClick={() => {
                       void runAction(detailAnnouncement.action as AnnouncementAction);
                     }}

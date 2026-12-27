@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import type { Page } from '../../types/navigation';
 import type { UpdateAction } from '../../types/updater';
-import { useApiKeyFunCampaign } from '../../hooks/useApiKeyFunCampaign';
 import { getPlatformLabel } from '../../utils/platformMeta';
 import { handleWorkspaceShortcut } from './workspaceShortcuts';
 import { useWorkspace } from './WorkspaceProvider';
@@ -71,7 +70,6 @@ export function WorkspaceNav(props: WorkspaceNavProps) {
   const { pageLinks, requestedLink, scope, view, setView, showAccounts } = useWorkspace();
   const source = useWorkspaceCatalog();
   const { catalog, favorites, remaining, remote } = source;
-  const campaign = useApiKeyFunCampaign();
   const [jump, setJump] = useState<JumpTarget[] | null>(null);
   const nav = useRef<HTMLElement>(null);
   const currentPlatform = workspacePlatform(page);
@@ -136,7 +134,7 @@ export function WorkspaceNav(props: WorkspaceNavProps) {
   return (
     <>
       <WorkspaceRail nav={nav} brand={appName} brandTitle={brandTitle} shell={props} source={source}
-        destinations={destinations} settings={settings} showJump={showJump} campaign={!!campaign}
+        destinations={destinations} settings={settings} showJump={showJump}
         tools={tools.flatMap(section => section.items)} update={<WorkspaceUpdate {...props} />} />
       {jump && <WorkspaceJump scope={scope} targets={targets} onClose={() => setJump(null)}
         onSearch={remote ? undefined : searchAccounts} />}

@@ -232,7 +232,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_restart_specified_app_on_switch: boolean;
   codex_local_access_entry_visible: boolean;
   codex_hide_relay_quota?: boolean;
-  top_right_ad_visible?: boolean;
   antigravity_dual_switch_no_restart_enabled: boolean;
   antigravity_powertools_auto_sync?: boolean;
   auto_switch_claude_enabled?: boolean;
@@ -454,26 +453,6 @@ export function useSettingsPageController() {
     [sidebarMenuEntries, moreMenuEntries],
   );
 
-  const languageOptions = [
-    { value: 'zh-cn', label: '简体中文' },
-    { value: 'zh-tw', label: '繁體中文' },
-    { value: 'en', label: 'English' },
-    { value: 'ja', label: '日本語' },
-    { value: 'ko', label: '한국어' },
-    { value: 'de', label: 'Deutsch' },
-    { value: 'fr', label: 'Français' },
-    { value: 'es', label: 'Español' },
-    { value: 'pt-br', label: 'Português (Brasil)' },
-    { value: 'ru', label: 'Русский' },
-    { value: 'it', label: 'Italiano' },
-    { value: 'tr', label: 'Türkçe' },
-    { value: 'pl', label: 'Polski' },
-    { value: 'cs', label: 'Čeština' },
-    { value: 'vi', label: 'Tiếng Việt' },
-    { value: 'ar', label: 'العربية' },
-    { value: 'id', label: 'Bahasa Indonesia' },
-  ];
-
   const menuBarQuotaPlatformOptions: Array<{ value: MenuBarQuotaPlatform; label: string }> = [
     { value: 'codex', label: 'Codex' },
     { value: 'claude_manager', label: t('claude.subPlatform.desktop') },
@@ -687,7 +666,6 @@ export function useSettingsPageController() {
   const [codexRestartSpecifiedAppOnSwitch, setCodexRestartSpecifiedAppOnSwitch] = useState(false);
   const [codexLocalAccessEntryVisible, setCodexLocalAccessEntryVisible] = useState(true);
   const [codexHideRelayQuota, setCodexHideRelayQuota] = useState(false);
-  const [topRightAdVisible, setTopRightAdVisible] = useState(true);
   const [antigravityDualSwitchNoRestartEnabled, setAntigravityDualSwitchNoRestartEnabled] = useState(false);
   const [antigravityPowertoolsAutoSync, setAntigravityPowertoolsAutoSync] = useState(false);
   const [autoSwitchEnabled, setAutoSwitchEnabled] = useState(false);
@@ -1226,7 +1204,6 @@ export function useSettingsPageController() {
       codex_restart_specified_app_on_switch: codexRestartSpecifiedAppOnSwitch,
       codex_local_access_entry_visible: codexLocalAccessEntryVisible,
       codex_hide_relay_quota: codexHideRelayQuota,
-      top_right_ad_visible: topRightAdVisible,
       antigravity_dual_switch_no_restart_enabled: antigravityDualSwitchNoRestartEnabled,
       antigravity_powertools_auto_sync: antigravityPowertoolsAutoSync,
       ...agFamilySettings,
@@ -1533,7 +1510,6 @@ export function useSettingsPageController() {
     codexRestartSpecifiedAppOnSwitch,
     codexLocalAccessEntryVisible,
     codexHideRelayQuota,
-    topRightAdVisible,
     antigravityDualSwitchNoRestartEnabled,
     antigravityPowertoolsAutoSync,
     autoSwitchEnabled,
@@ -1914,7 +1890,6 @@ export function useSettingsPageController() {
       );
       setCodexLocalAccessEntryVisible(config.codex_local_access_entry_visible ?? true);
       setCodexHideRelayQuota(config.codex_hide_relay_quota ?? false);
-      setTopRightAdVisible(config.top_right_ad_visible ?? true);
       setAntigravityDualSwitchNoRestartEnabled(
         config.antigravity_dual_switch_no_restart_enabled ?? false
       );
@@ -3204,7 +3179,6 @@ export function useSettingsPageController() {
     kiroQuotaAlertThresholdCustomMode,
     kiroQuotaAlertThresholdIsPreset,
     language,
-    languageOptions,
     loadGeneralConfig,
     loadUpdateSettings,
     menuBarQuotaDraftLayout,
@@ -3411,7 +3385,6 @@ export function useSettingsPageController() {
     setTheme,
     setThemeColor,
     setTokenKeeperEnabled,
-    setTopRightAdVisible,
     setTraeAppPath,
     setTraeAutoRefresh,
     setTraeAutoRefreshCustomMode,
@@ -3486,7 +3459,6 @@ export function useSettingsPageController() {
     themeColor,
     THRESHOLD_PRESET_VALUES,
     tokenKeeperEnabled,
-    topRightAdVisible,
     traeAppPath,
     traeAutoRefresh,
     traeAutoRefreshCustomMode,

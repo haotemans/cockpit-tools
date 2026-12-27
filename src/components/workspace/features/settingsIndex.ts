@@ -5,7 +5,6 @@ import { isPlatformRuntimeSupported } from '../../../utils/platformRuntimeSuppor
 export const settingsFields = {
   general: [
     'workspaceUi.replay',
-    'settings.general.language',
     'settings.general.defaultTerminal',
     'settings.general.startupPage',
     'settings.general.appAutoLaunch',
@@ -30,7 +29,6 @@ export const settingsFields = {
     'settings.general.uiScale',
     'settings.general.reducedMotion',
     'settings.general.timeDisplayMode',
-    'settings.general.topRightAdVisible',
     'settings.background.title',
   ],
   network: [
