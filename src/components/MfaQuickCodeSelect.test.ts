@@ -25,7 +25,8 @@ test('quick codes mask every option, reveal only the selection and copy the fres
     const [picker, output] = view.flush().props.children[1].props.children;
     const [value, toggle, copy] = output.props.children;
     return { options: picker.props.options, change: picker.props.onChange,
-      code: value.props.children, toggle: toggle && toggle.props.onClick, copy: copy.props.onClick };
+      code: value.props.children.map((group: any) => group.props.children).join(''),
+      toggle: toggle && toggle.props.onClick, copy: copy.props.onClick };
   };
   let panel = read();
   assert.equal(panel.code, '••••••');
@@ -42,6 +43,14 @@ test('quick codes mask every option, reveal only the selection and copy the fres
   assert.notEqual(panel.options[1].label, records[1].accountName);
   panel.change('b');
   assert.equal(read().code, '••••••');
+  token = '00123456';
+  assert.equal(read().code, '••••••••');
+  read().toggle();
+  assert.equal(read().code, token);
+  await read().copy();
+  assert.equal(clipboard, token);
+  read().toggle();
+  token = '987654';
   read().toggle();
   assert.equal(read().options[1].label, records[1].accountName);
   read().toggle();

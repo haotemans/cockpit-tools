@@ -19,6 +19,10 @@ function elements(node: unknown): any[] {
 const alice = { id: 'alice', accountName: 'Example:alice', time: 1000, secret: 'JBSWY3DPEHPK3PXP' };
 const bob = { id: 'bob', accountName: 'Other:bob', time: 2000, secret: 'GEZDGNBVGY3TQOJQ' };
 
+function codeText(node: any): string {
+  return node.props.children.map((group: any) => group.props.children).join('');
+}
+
 function mountVault(t: TestContext, saved: MfaRecord[], history: MfaRecord[] = []) {
   let publish: () => void;
   let setRecovery: (status: MfaRecoveryStatus) => void;
@@ -84,7 +88,7 @@ test('2FA shows an invalid field, clears it on correction and keeps querying sep
   input().props.onKeyDown({ key: 'Enter' });
   assert.equal(rememberMfaQuery.mock.callCount(), 1);
   assert.equal(saved().length, 0);
-  assert.match(nodes().find(node => node.props.className === 'query-result-code').props.children, /^\d{6}$/);
+  assert.match(codeText(nodes().find(node => node.props.className === 'query-result-code')), /^\d{6}$/);
   await save().props.onClick();
   assert.equal(saved().length, 1);
   button('common.clear').props.onClick();
@@ -101,7 +105,8 @@ test('2FA copies a fresh code at the rollover and shows individual timers only f
   const timers = () => view.nodes().filter(node => node.props.className === 'mfa-countdown');
   const codes = () => view.nodes().filter(node => node.props.className === 'tfa-code-cell');
   assert.deepEqual(timers().map(node => node.props['data-expiring']), [true, false]);
-  assert.deepEqual(codes().map(node => node.props.children.length), [6, 8]);
+  assert.deepEqual(codes().map(node => Array.from(node.props.children, (group: any) => group.props.children.length)),
+    [[3, 3], [4, 4]]);
   const copyFirst = view.button('mfaVault.copyCode');
   now = 30;
   copyFirst.props.onClick();
@@ -116,7 +121,7 @@ test('2FA copies a fresh code at the rollover and shows individual timers only f
   view.button('twoFactorAuth.actionReload').props.onClick();
   assert.equal(view.input().props.value, bob.secret);
   assert.equal(view.rememberMfaQuery.mock.callCount(), 0);
-  assert.equal(view.nodes().find(node => node.props.className === 'query-result-code').props.children,
+  assert.equal(codeText(view.nodes().find(node => node.props.className === 'query-result-code')),
     mfaVault.getMfaOtpToken(bob.secret));
 });
 
@@ -129,7 +134,7 @@ test('2FA reuses codes between ticks and updates at either period boundary or a 
     now = time;
     view.tick(now);
     const codes = view.nodes().filter(node => node.props.className === 'tfa-code-cell');
-    assert.deepEqual(codes.map(node => node.props.children), [alice, other].map(row => mfaVault.getMfaOtpToken(row.secret)));
+    assert.deepEqual(codes.map(codeText), [alice, other].map(row => mfaVault.getMfaOtpToken(row.secret)));
   };
   codesAt(30);
   const count = view.generate.mock.callCount();

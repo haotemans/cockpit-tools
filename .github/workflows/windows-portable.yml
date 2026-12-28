@@ -1,0 +1,45 @@
+name: Windows x64 portable
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/host-build-cache
+        with:
+          target: windows
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - run: npm run tauri -- build --ci --no-bundle
+      # --no-bundle skips the CLI staging in scripts/cockpit-cli-bundle.cjs.
+      - run: cargo build --locked --release --package cockpit-cli
+      - name: Verify binaries and stage application resources
+        shell: pwsh
+        run: |
+          ./scripts/release/verify-windows-runtime.ps1 -Executable "target/release/cockpit-tools.exe","target/release/cockpit-cli.exe"
+          New-Item -ItemType Directory portable
+          Copy-Item target/release/cockpit-tools.exe portable/
+          Copy-Item target/release/cockpit-cli.exe portable/cockpit-cli-bundled.exe
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($resource in $config.bundle.resources.GetEnumerator()) {
+            $destination = Join-Path portable $resource.Value
+            New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
+            Copy-Item -LiteralPath (Join-Path src-tauri $resource.Key) -Destination $destination
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cockpit-windows-x64
+          path: portable/
+          if-no-files-found: error
+          retention-days: 7

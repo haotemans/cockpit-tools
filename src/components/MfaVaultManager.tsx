@@ -6,6 +6,7 @@ import {
   Trash2, Upload, X, Clock3, Eye, EyeOff, LayoutGrid, Rows3, Plus, UsersRound,
 } from 'lucide-react';
 import { MfaProviderMark } from './MfaProviderMark';
+import { renderMfaDigits } from './mfaCodeDigits';
 import { buildMfaDirectory, describeMfaAccount } from '../utils/mfaAccounts';
 import { maskSensitiveValue } from '../utils/privacy';
 import { ResultSegments } from './workspace/features/ResultSegments';
@@ -702,8 +703,7 @@ export function MfaVaultManager({ directory = emptyDirectory, privacy = false }:
   const codeButton = (id: string, secret: string, token: string, preview = false, owner = '') => {
     const copied = copiedId === id;
     const label = t(copied ? 'common.copied' : 'mfaVault.copyCode');
-    const raw = hidden ? '•'.repeat(token.length) : token;
-    const digits = raw;
+    const digits = renderMfaDigits(token, hidden);
     return (
       <button type="button" className="mfa-copy-code" data-copied={copied} title={label}
         aria-label={[label, owner].filter(Boolean).join(' ')} onClick={() => {

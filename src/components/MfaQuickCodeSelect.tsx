@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Copy, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { isPrivacyModeEnabledByDefault, maskSensitiveValue, PRIVACY_MODE_CHANGED_EVENT } from '../utils/privacy';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
+import { renderMfaDigits } from './mfaCodeDigits';
 import {
   getMfaOtpToken,
   type MfaRecord,
@@ -116,8 +117,8 @@ export function MfaQuickCodeSelect({ className = '' }: MfaQuickCodeSelectProps) 
           }))}
         />
         <div className="mfa-quick-code-select__code" aria-live="polite">
-          <span className={token ? '' : 'invalid'}>
-            {token ? (concealed ? '••••••' : token) : t('mfaQuick.invalidCode', '无效秘钥')}
+          <span className={token ? '' : 'invalid'} dir={token ? 'ltr' : undefined}>
+            {token ? renderMfaDigits(token, concealed) : t('mfaQuick.invalidCode', '无效秘钥')}
           </span>
           {privateMode && (
             <button type="button" className="action-btn"
