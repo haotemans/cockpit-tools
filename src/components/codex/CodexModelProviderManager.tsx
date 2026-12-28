@@ -99,7 +99,6 @@ import { canShowCodexProviderBalance } from "../../utils/codexDeepSeekAccess";
 import { customProviderUsageBinding, parseCustomProviderUsage, type CustomProviderUsage } from "../../utils/codexCustomProviderUsage";
 import { formatModelProviderUsageMoney, isRelayBalanceDisabledError } from "../../services/modelProviderUsageService";
 import { prefetchCodexLaunchModels } from "../../services/codexLaunchModelDiscovery";
-import { useSponsorStore } from "../../stores/useSponsorStore";
 import { useCodexAccountStore } from "../../stores/useCodexAccountStore";
 import type { Sponsor } from "../../types/sponsor";
 import {
@@ -108,10 +107,6 @@ import {
   resolveCodexApiProviderPresetId,
   resolveOllamaLocalPlaceholderKey,
 } from "../../utils/codexProviderPresets";
-import {
-  normalizeApiKeyFunOfficialUrl,
-  resolveApiKeyFunWireApi,
-} from "../../utils/apikeyFunLinks";
 import {
   getCodexPlanFilterKey,
   isCodexApiKeyAccount,
@@ -516,8 +511,6 @@ export function useCodexModelProviderManagerController({
   const [deletingProviderIds, setDeletingProviderIds] = useState<Set<string>>(new Set());
   const deletingProviders = deletingProviderIds.size > 0;
   const providerDeletionRef = useRef(false);
-  const sponsorModule = useSponsorStore((state) => state.state.sponsorModule);
-  const fetchSponsorState = useSponsorStore((state) => state.fetchState);
   const [providers, setProviders] = useState<CodexModelProvider[]>(initialProviders ?? []);
   const [accountEditor, setAccountEditor] = useState<{ accountId: string; apiKeyId: string; syncModels: boolean } | null>(null);
   const [editorModelKeyId, setEditorModelKeyId] = useState<string | null>(null);
@@ -660,40 +653,7 @@ export function useCodexModelProviderManagerController({
   const cancelledBatchTestRunIdsRef = useRef<Set<string>>(new Set());
   const latestBatchTestRunIdRef = useRef<string | null>(null);
 
-  const sponsorProviderTemplates = useMemo<SponsorProviderTemplate[]>(() => {
-    const sponsors = sponsorModule?.sponsors ?? [];
-    const templates: SponsorProviderTemplate[] = [];
-    for (const sponsor of sponsors) {
-      const integration = sponsor.integration;
-      if (
-        !integration?.enabled ||
-        !integration.quickConfigure ||
-        !integration.baseUrl?.trim()
-      ) {
-        continue;
-      }
-      templates.push({
-        id: `relay:${sponsor.id}`,
-        sponsor,
-        name: sponsor.name,
-        baseUrl: integration.baseUrl.trim(),
-        modelCatalog: integration.models ?? [],
-        supportsVision: integration.supportsVision === true,
-        website: normalizeApiKeyFunOfficialUrl(integration.website || sponsor.url),
-        apiKeyUrl: normalizeApiKeyFunOfficialUrl(integration.apiKeyUrl || sponsor.url),
-        wireApi: resolveApiKeyFunWireApi(
-          integration.baseUrl,
-          integration.wireApi ?? null,
-        ),
-        integrationType: integration.type ?? null,
-      });
-    }
-    return templates.sort((a, b) => {
-      const priority = a.sponsor.priority - b.sponsor.priority;
-      if (priority !== 0) return priority;
-      return a.name.localeCompare(b.name);
-    });
-  }, [sponsorModule?.sponsors]);
+  const sponsorProviderTemplates = useMemo<SponsorProviderTemplate[]>(() => [], []);
 
   const providerCustomSortOrderIndex = useMemo(() => {
     const map = new Map<string, number>();
@@ -992,14 +952,12 @@ export function useCodexModelProviderManagerController({
     void reloadCurrentAccount();
     void reloadLocalAccessState();
     void reloadCodexInstances();
-    void fetchSponsorState();
     void listCodexAccounts()
       .then((items) => setOauthAccounts(items.filter((item) => item.auth_mode !== "apikey")))
       .catch(() => setOauthAccounts([]));
   }, [
     active,
     editingAccountId,
-    fetchSponsorState,
     reloadProviders,
     reloadCurrentAccount,
     reloadLocalAccessState,

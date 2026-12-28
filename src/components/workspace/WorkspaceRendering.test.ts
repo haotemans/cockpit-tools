@@ -209,7 +209,7 @@ test('a current Codex API service replaces the missing account message on the wo
     accounts, codexService: { current: true, retry: noop, overview },
     pending: [], unavailable: [], platformCounts: { codex: 1 } as Record<import('../../types/platform').PlatformId, number>,
     privacy: false, mask: (value: string) => value, onNavigate: noop, onOpenLayout: noop,
-    renderPlatform: () => null, relayVisible: false,
+    renderPlatform: () => null,
   };
   const show = (changes: Partial<typeof props> = {}) => render(h(WorkspaceHome, { ...props, ...changes }));
   const language = i18n.default.language;
@@ -447,7 +447,7 @@ test('the first account picker is reserved for a completed empty read, not an un
   hydrate({ [ui.WORKSPACE_GUIDE_KEY]: '1' });
   const landing = (state: 'pending' | 'unavailable' | 'empty') => render(h(module.WorkspaceHome, {
     accounts: [], pending: state === 'pending' ? ['codex'] : [], unavailable: state === 'unavailable' ? ['codex'] : [],
-    platformCounts: counts, relayVisible: true, mask: value => value, privacy: false,
+    platformCounts: counts, mask: value => value, privacy: false,
     onNavigate: noop, onOpenLayout: noop, renderPlatform: () => null,
   }));
   const empty = landing('empty');
@@ -581,14 +581,11 @@ test('The workspace conceals saved secrets in text and tooltips, and only folds 
   assert.equal(output(true), grid);
 });
 
-test('the relay occupies a normal platform slot, respects both saved switches and never appears remotely', async () => {
-  const sponsorModule = await vite.ssrLoadModule('/src/stores/useSponsorStore.ts') as typeof import('../../stores/useSponsorStore');
+test('legacy relay pins and layout flags cannot restore a relay entry', async () => {
   const layoutModule = await vite.ssrLoadModule('/src/stores/usePlatformLayoutStore.ts') as typeof import('../../stores/usePlatformLayoutStore');
-  const source = sponsorModule.useSponsorStore.getInitialState();
   const layout = layoutModule.usePlatformLayoutStore.getInitialState();
   const env = environment.useRemoteEnvironmentStore.getInitialState();
   const previous = { ...layout };
-  const oldSponsor = source.state;
   const savedAccounts = codex.useCodexAccountStore.getInitialState();
   const previousAccounts = savedAccounts.accounts;
   savedAccounts.accounts = [{
@@ -608,8 +605,6 @@ test('the relay occupies a normal platform slot, respects both saved switches an
   }));
   const hasTab = () => dashboard().includes('title="' + title + '"');
   try {
-    const module = { enabled: true, entryVisible: true, title: 'Relay', subtitle: '', targetVersions: '*', createdAt: '', sponsors: [] };
-    source.state = { sponsorModule: module };
     layout.apiRelayEntryOrder = 0;
     layout.apiRelaySidebarVisible = true;
     layout.apiRelayDashboardVisible = true;
@@ -621,20 +616,19 @@ test('the relay occupies a normal platform slot, respects both saved switches an
     assert.ok(!starting.includes('APIKEY.FUN'));
     hydrate({ [ui.WORKSPACE_PINS_KEY]: '["codex","claude_manager"]', [ui.WORKSPACE_GUIDE_KEY]: '1' });
     const initial = navigationHtml();
-    assert.ok(initial.includes(title) && initial.indexOf(title) < initial.indexOf('title="Codex"'));
-    assert.ok(hasTab());
+    assert.ok(!initial.includes(title) && initial.includes('title="Codex"'));
+    assert.ok(!hasTab());
     hydrate({ [ui.WORKSPACE_PINS_KEY]: '["codex","api-relay","claude_manager"]' });
     const moved = navigationHtml();
-    assert.ok(moved.indexOf(title) > moved.indexOf('title="Codex"'));
-    assert.ok(moved.indexOf(title) < moved.indexOf('workspace-rail-more'));
+    assert.ok(!moved.includes(title) && moved.includes('title="Codex"'));
     layout.apiRelaySidebarVisible = false;
     assert.ok(!navigationHtml().includes(title));
-    assert.ok(hasTab());
+    assert.ok(!hasTab());
     const html = render(h(directory.WorkspaceDirectory, {
       pending: [], unavailable: [], platformCounts: {} as Record<import('../../types/platform').PlatformId, number>,
       onNavigate: noop, onViewAccounts: noop, renderPlatform: () => null,
     }));
-    assert.ok(html.includes('APIKEY.FUN'));
+    assert.ok(!html.includes('APIKEY.FUN') && !html.includes(title));
     const badge = i18n.default.t('apiKeyFun.campaign.badge');
     assert.ok(!html.includes(badge) && !moved.includes(badge));
     const { useWorkspaceCatalog } = await vite.ssrLoadModule('/src/components/workspace/useWorkspaceCatalog.tsx') as typeof import('./useWorkspaceCatalog');
@@ -643,23 +637,21 @@ test('the relay occupies a normal platform slot, respects both saved switches an
       return h('span', null, remaining.map(item => item.id).join(','));
     }
     layout.apiRelayEntryOrder = layout.orderedEntryIds.length;
-    assert.match(render(h(Order)), /,api-relay<\/span>/);
+    assert.doesNotMatch(render(h(Order)), /api-relay/);
     layout.apiRelayEntryOrder = 0;
-    assert.match(render(h(Order)), /<span>api-relay,/);
+    assert.doesNotMatch(render(h(Order)), /api-relay/);
     layout.apiRelayDashboardVisible = false;
     assert.ok(!hasTab());
     layout.apiRelaySidebarVisible = true;
-    assert.ok(navigationHtml().includes(title));
+    assert.ok(!navigationHtml().includes(title));
     assert.ok(!hasTab());
     env.activeEnvironmentId = 'remote-fixture';
     assert.ok(!navigationHtml().includes(title));
     env.activeEnvironmentId = oldEnv;
-    source.state = { sponsorModule: null };
     assert.ok(!navigationHtml().includes(title));
     assert.equal(ui.readDurableUiSetting(ui.WORKSPACE_PINS_KEY), '["codex","api-relay","claude_manager"]');
   } finally {
     savedAccounts.accounts = previousAccounts;
-    source.state = oldSponsor;
     Object.assign(layout, previous);
     env.activeEnvironmentId = oldEnv;
     hydrate({ [ui.WORKSPACE_PINS_KEY]: pins ?? '[]' });

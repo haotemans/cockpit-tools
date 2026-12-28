@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyRelayRoutes, relayRoute, normalizeApiKeyFunProviderBaseUrl, APIKEY_FUN_REGISTER_URL,
+  applyRelayRoutes, relayRoute, normalizeApiKeyFunProviderBaseUrl, normalizeApiKeyFunOfficialUrl,
   APIKEY_FUN_PROVIDER_BASE_URL,
 } from './apikeyFunLinks';
 import { APIKEY_FUN_FAMILIES, buildApiKeyFunClientPreview } from './apikeyFunClientConfigs';
 import { isApiKeyFunUsageAccount } from './codexDeepSeekAccess';
+import { isMainWindowNavigablePage } from '../types/navigation';
+import { CLAUDE_API_PROVIDER_PRESETS, getDefaultClaudeApiProviderPresetId } from './claudeProviderPresets';
+import { CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS, getDefaultClaudeDesktopGatewayProviderPresetId } from './claudeDesktopProviderPresets';
+
+test('the retired relay cannot be opened or selected as a Claude preset', () => {
+  assert.equal(isMainWindowNavigablePage('api-relay'), false);
+  assert.equal(isMainWindowNavigablePage('codex-api-service'), true);
+  assert.equal(getDefaultClaudeApiProviderPresetId(), 'anthropic_official');
+  assert.equal(getDefaultClaudeDesktopGatewayProviderPresetId(), 'anthropic_official');
+  for (const presets of [CLAUDE_API_PROVIDER_PRESETS, CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS]) {
+    assert.ok(presets.some(item => item.id === 'anthropic_official'));
+    assert.ok(!presets.some(item => item.id === 'apikey_fun'));
+  }
+});
 
 test('relay migration preserves the selected line, protocol path and custom addresses', () => {
   for (const tld of ['fun', 'fan']) {
@@ -48,7 +62,9 @@ test('verified route changes update templates, reject stale state and allow a hi
   assert.equal(applyRelayRoutes(next),true);
   assert.equal(APIKEY_FUN_PROVIDER_BASE_URL,'https://next.invalid/v1');
   assert.equal(normalizeApiKeyFunProviderBaseUrl(global[0]),next.global[0]);
-  assert.equal(APIKEY_FUN_REGISTER_URL,'https://apikey.fan/register?aff=cockpit');
+  assert.equal(normalizeApiKeyFunOfficialUrl('https://apikey.fan/register'), '');
+  assert.equal(normalizeApiKeyFunOfficialUrl('https://apikey.fun/'), '');
+  assert.equal(normalizeApiKeyFunOfficialUrl('https://example.org/'), 'https://example.org/');
   assert.equal(applyRelayRoutes({...next, revision: 1}),false);
   assert.equal(applyRelayRoutes({revision: 3, global: [...global,next.global[0]], mainland}),true);
   assert.equal(normalizeApiKeyFunProviderBaseUrl(next.global[0]),global[0]);

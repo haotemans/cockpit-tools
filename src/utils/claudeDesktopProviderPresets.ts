@@ -2,12 +2,6 @@ import type {
   ClaudeDesktopGatewayConnectionMode,
   ClaudeDesktopGatewayModelMapping,
 } from '../types/claude';
-import {
-  APIKEY_FUN_DIRECT_ENDPOINT,
-  APIKEY_FUN_GLOBAL_ENDPOINT,
-  APIKEY_FUN_REGISTER_URL,
-  APIKEY_FUN_SOURCE_TAG,
-} from './apikeyFunLinks';
 
 export type ClaudeDesktopGatewayAuthScheme = 'bearer' | 'x-api-key' | 'auto';
 export type ClaudeDesktopGatewayApiKeyField = 'ANTHROPIC_AUTH_TOKEN' | 'ANTHROPIC_API_KEY';
@@ -28,7 +22,6 @@ export interface ClaudeDesktopGatewayProviderPreset {
 }
 
 export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_CUSTOM_ID = 'custom';
-export const CLAUDE_DESKTOP_GATEWAY_APIKEY_FUN_PROVIDER_ID = 'apikey_fun';
 
 export const CLAUDE_DESKTOP_GATEWAY_DEFAULT_MODELS = [
   'claude-opus-4-8',
@@ -117,18 +110,6 @@ function repeatedMappedRoute(
 }
 
 export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGatewayProviderPreset[] = [
-  {
-    id: CLAUDE_DESKTOP_GATEWAY_APIKEY_FUN_PROVIDER_ID,
-    name: 'APIKEY.FUN',
-    get baseUrls() { return [APIKEY_FUN_GLOBAL_ENDPOINT, APIKEY_FUN_DIRECT_ENDPOINT]; },
-    authScheme: 'bearer',
-    connectionMode: 'direct',
-    website: 'https://apikey.fan',
-    apiKeyUrl: APIKEY_FUN_REGISTER_URL,
-    isPartner: true,
-    sourceTag: APIKEY_FUN_SOURCE_TAG,
-    modelMappings: directRoutes(),
-  },
   {
     id: 'anthropic_official',
     name: 'Anthropic Official',
@@ -931,7 +912,7 @@ export const CLAUDE_DESKTOP_GATEWAY_PROVIDER_PRESETS: readonly ClaudeDesktopGate
 ];
 
 export function getDefaultClaudeDesktopGatewayProviderPresetId(): string {
-  return CLAUDE_DESKTOP_GATEWAY_APIKEY_FUN_PROVIDER_ID;
+  return 'anthropic_official';
 }
 
 export function findClaudeDesktopGatewayProviderPresetById(

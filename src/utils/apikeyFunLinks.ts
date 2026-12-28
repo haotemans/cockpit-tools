@@ -1,4 +1,3 @@
-export const APIKEY_FUN_REGISTER_URL = 'https://apikey.fan/register?aff=cockpit';
 export let APIKEY_FUN_GLOBAL_ENDPOINT = 'https://ai.api.tm';
 export let APIKEY_FUN_DIRECT_ENDPOINT = 'https://slb.api.tm';
 export const APIKEY_FUN_SOURCE_TAG = 'apikey_fun';
@@ -42,13 +41,7 @@ export function normalizeApiKeyFunOfficialUrl(value?: string | null): string {
   try {
     const parsed = new URL(raw);
     const hostname = parsed.hostname.toLowerCase();
-    if (
-      parsed.protocol === 'https:' &&
-      (hostname === 'apikey.fan' || hostname === 'apikey.fun') &&
-      (parsed.pathname === '/' || parsed.pathname === '/register')
-    ) {
-      return APIKEY_FUN_REGISTER_URL;
-    }
+    if (/(^|\.)apikey\.(fun|fan)\.?$/.test(hostname) || relayRoute(raw)) return '';
   } catch {
     return raw;
   }

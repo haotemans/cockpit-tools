@@ -3,19 +3,7 @@ import type { Page } from '../../types/navigation';
 import { PLATFORM_PAGE_MAP, type PlatformId } from '../../types/platform';
 import type { SideNavEntry } from '../layout/useSideNavEntries';
 
-export type WorkspaceDestinationId = PlatformId | 'api-relay';
-
-// The relay has its own persisted visibility flag. Its optional pin-list entry
-// stores only its position, including when the sponsor configuration is offline.
-export function pinsWithRelayPosition(pins: string[], entries: readonly SideNavEntry[]) {
-  if (pins.includes('api-relay')) return pins;
-  const index = entries.findIndex(item => item.kind === 'api-relay');
-  if (index < 0) return pins;
-  const before = new Set(entries.slice(0, index).flatMap(item => item.platformIds));
-  const result = [...pins];
-  result.splice(pins.filter(id => before.has(id as PlatformId)).length, 0, 'api-relay');
-  return result;
-}
+export type WorkspaceDestinationId = PlatformId;
 
 // A layout drag moves only the affected pins, preserving unrelated custom
 // order and the saved slots of platforms unavailable on this computer.
@@ -32,18 +20,6 @@ export function moveLayoutPins(pins: string[], blocks: string[][], from: number,
   const at = rest.indexOf(anchor) + Number(forward);
   rest.splice(at, 0, ...selected);
   return rest;
-}
-
-// Layout rows can represent a group. The pin list keeps the precise order of
-// its children while the layout editor places the relay beside the whole group.
-export function relayLayoutPosition(pins: readonly string[], groups: readonly string[][]) {
-  const index = pins.indexOf('api-relay');
-  if (index <= 0) return 0;
-  for (let i = index - 1; i >= 0; i--) {
-    const row = groups.findIndex(ids => ids.includes(pins[i]));
-    if (row >= 0) return row + 1;
-  }
-  return 0;
 }
 
 export function workspacePlatform(page: Page): PlatformId | undefined {
@@ -91,7 +67,7 @@ export function readWorkspacePins(raw: string | null, defaults: readonly Platfor
   if (raw !== null) {
     try {
       const value: unknown = JSON.parse(raw);
-      if (Array.isArray(value) && value.every(id => typeof id === 'string')) return [...new Set<string>(value)];
+      if (Array.isArray(value) && value.every(id => typeof id === 'string')) return [...new Set<string>(value.filter(id => id !== 'api-relay'))];
     } catch {
       // A damaged value only affects pins. Leave the stored value untouched.
     }

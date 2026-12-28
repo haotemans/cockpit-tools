@@ -3,7 +3,6 @@ import { isPlatformAvailable } from './platform';
 export type Page =
   | 'dashboard'
   | 'manual'
-  | 'api-relay'
   | 'overview'
   | 'gemini-desktop'
   | 'antigravity-usage'
@@ -47,7 +46,6 @@ export type Page =
 export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'dashboard',
   'manual',
-  'api-relay',
   'overview',
   'gemini-desktop',
   'antigravity-usage',

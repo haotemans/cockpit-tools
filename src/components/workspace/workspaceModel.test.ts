@@ -5,7 +5,7 @@ import { MENU_VISIBLE_PLATFORM_IDS, PLATFORM_PAGE_MAP, type PlatformId } from '.
 import {
   workspaceQuery, moveWorkspacePin, partitionWorkspaceCatalog, readWorkspacePins, toggleWorkspacePin,
   workspaceCatalog, workspacePlatform, railPlatforms, setWorkspacePins,
-  moveLayoutPins, pinsWithRelayPosition, relayLayoutPosition,
+  moveLayoutPins,
 } from './workspaceNavigation';
 import { accountRows, confirmedCurrent, filterWorkspaceAccounts, selectedWorkspaceAccount, workspaceAccountKey, workspaceMessage, workspaceReadScope, workspaceTagCounts } from './workspaceAccountModel';
 
@@ -195,22 +195,12 @@ test('adding any number of destinations changes only the natural list and does n
   }
 });
 
-test('the relay inherits a previous layout position, including grouped platforms, without being an account source', () => {
-  const relay: SideNavEntry = { id: 'feature:api-relay', kind: 'api-relay', label: 'Relay', group: null,
-    targetPlatformId: null, platformIds: [], hidden: false };
-  const pins = ['codex', 'codex_api_service', 'antigravity'];
-  const entries = [entry('codex'), entry('codex_api_service'), entry('antigravity')];
-  assert.deepEqual(pinsWithRelayPosition(pins, [relay, ...entries]), ['api-relay', ...pins]);
-  assert.deepEqual(pinsWithRelayPosition(pins, entries), pins);
-  const old = pinsWithRelayPosition(pins, [...entries.slice(0, 2), relay, entries[2]]);
-  assert.deepEqual(old, ['codex', 'codex_api_service', 'api-relay', 'antigravity']);
-  assert.equal(relayLayoutPosition(old, [['codex', 'codex_api_service'], ['antigravity']]), 1);
-  assert.deepEqual(pinsWithRelayPosition(old, [relay, ...entries]), old);
-  assert.deepEqual(workspaceCatalog([relay, ...entries]).map(row => row.id), pins);
+test('old pins skip the retired relay without disturbing other platforms', () => {
+  assert.deepEqual(readWorkspacePins('["codex","api-relay","kiro"]'), ['codex', 'kiro']);
 });
 
-test('dragging a relay or a neighboring group works in both directions and keeps unrelated pins in order', () => {
-  const rows = [['api-relay'], ['codex', 'codex_api_service'], ['kiro'], ['trae'], ['antigravity']];
+test('dragging a platform or a neighboring group works in both directions and keeps unrelated pins in order', () => {
+  const rows = [['cursor'], ['codex', 'codex_api_service'], ['kiro'], ['trae'], ['antigravity']];
   for (let from = 0; from < rows.length; from++) {
     for (let to = 0; to < rows.length; to++) {
       const expected = rows.slice();
@@ -218,8 +208,8 @@ test('dragging a relay or a neighboring group works in both directions and keeps
       assert.deepEqual(moveLayoutPins(rows.flat(), rows, from, to), expected.flat());
     }
   }
-  const pins = ['api-relay', 'gemini_desktop', 'kiro', 'antigravity'];
+  const pins = ['cursor', 'gemini_desktop', 'kiro', 'antigravity'];
   assert.deepEqual(moveLayoutPins(pins, rows, 0, 1), pins);
-  assert.deepEqual(moveLayoutPins(pins, rows, 0, 3), ['gemini_desktop', 'kiro', 'api-relay', 'antigravity']);
-  assert.deepEqual(moveWorkspacePin(pins, 'api-relay', 'kiro'), ['kiro', 'gemini_desktop', 'api-relay', 'antigravity']);
+  assert.deepEqual(moveLayoutPins(pins, rows, 0, 3), ['gemini_desktop', 'kiro', 'cursor', 'antigravity']);
+  assert.deepEqual(moveWorkspacePin(pins, 'cursor', 'kiro'), ['kiro', 'gemini_desktop', 'cursor', 'antigravity']);
 });

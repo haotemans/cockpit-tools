@@ -78,7 +78,6 @@ import { useMinimaxCodeAccountStore } from './stores/useMinimaxCodeAccountStore'
 import { useGeminiAccountStore } from './stores/useGeminiAccountStore';
 import { useZedAccountStore } from './stores/useZedAccountStore';
 import { antigravityAppPathTarget, getAntigravityRuntimeTarget, normalizeAntigravityRuntimeTarget, resolveAntigravityStartupTarget, setAntigravityRuntimeTarget } from './utils/antigravityRuntimeTarget';
-import { useSponsorStore } from './stores/useSponsorStore';
 import { useRemoteConfigStore } from './stores/useRemoteConfigStore';
 import type { UpdateCheckResult, UpdateInfo } from './components/UpdateNotification';
 import type {
@@ -246,9 +245,6 @@ const ClientExtensionsPage = lazy(() => import('./pages/ClientExtensionsPage'));
 const ManualPage = lazy(() =>
   import('./pages/ManualPage').then((module) => ({ default: module.ManualPage })),
 );
-const ApiKeyFunPage = lazy(() =>
-  import('./pages/ApiKeyFunPage').then((module) => ({ default: module.ApiKeyFunPage })),
-);
 const InstancesPage = lazy(() =>
   import('./pages/InstancesPage').then((module) => ({ default: module.InstancesPage })),
 );
@@ -276,7 +272,6 @@ const LogViewerModal = lazy(() =>
 const ACTIVE_PAGE_STORAGE_KEY = 'agtools.active_page';
 const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'dashboard',
-  'api-relay',
   'overview',
   'gemini-desktop',
   'antigravity-usage',
@@ -433,7 +428,6 @@ function getTraeAppPath(config: GeneralConfig, app: TraePlatformApp): string {
   }
 }
 
-const SPONSOR_MODULE_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
 const REMOTE_CONFIG_FALLBACK_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
 const EXTERNAL_IMPORT_DEDUPE_WINDOW_MS = 30 * 1000;
 
@@ -786,8 +780,6 @@ function MainApp() {
   useEffect(() => {
     void import('./services/mfaRecoveryService')
       .then(({ startMfaRecovery }) => startMfaRecovery())
-      .then(() => import('./services/apiKeyFunVault'))
-      .then(({ initializeApiKeyFunVault }) => initializeApiKeyFunVault())
       .catch(() => console.warn('[Storage] Could not initialize saved credentials'));
     void hydrateUserMemory().catch(error => console.warn('[User memory]', error));
   }, []);
@@ -873,11 +865,7 @@ function MainApp() {
   const updatePromptPolicyRef = useRef(new UpdatePromptPolicy());
   const externalImportHandledAtRef = useRef<Map<string, number>>(new Map());
   const { showModal, closeModal } = useGlobalModal();
-  const sponsorModuleState = useSponsorStore((state) => state.state);
-  const fetchSponsorModuleState = useSponsorStore((state) => state.fetchState);
-  const sponsorModuleInitialized = useSponsorStore((state) => state.initialized);
   const fetchRemoteConfigState = useRemoteConfigStore((state) => state.fetchState);
-  const sponsorEntryVisible = Boolean(sponsorModuleState.sponsorModule);
   const trayRefreshInFlightRef = useRef(false);
   const openPlatformLayoutModal = useCallback(() => {
     setPlatformLayoutRequestedGroupId(null);
@@ -1170,17 +1158,6 @@ function MainApp() {
   }, [fetchRemoteConfigState]);
 
   useEffect(() => {
-    void fetchSponsorModuleState();
-  }, [fetchSponsorModuleState]);
-
-  useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      void fetchSponsorModuleState();
-    }, SPONSOR_MODULE_REFRESH_INTERVAL_MS);
-    return () => window.clearInterval(intervalId);
-  }, [fetchSponsorModuleState]);
-
-  useEffect(() => {
     const handleSponsorRoutesUpdated = () => {
       void useCodexAccountStore.getState().fetchAccounts();
       void useClaudeAccountStore.getState().fetchAccounts();
@@ -1190,12 +1167,6 @@ function MainApp() {
       window.removeEventListener('sponsor-routes-updated', handleSponsorRoutesUpdated);
     };
   }, []);
-
-  useEffect(() => {
-    if (sponsorModuleInitialized && page === 'api-relay' && !sponsorEntryVisible) {
-      setCurrentPage('dashboard');
-    }
-  }, [page, sponsorEntryVisible, sponsorModuleInitialized]);
 
   const openUpdateNotificationDetails = useCallback((source: UpdateCheckSource = 'manual') => {
     if (source === 'manual') updatePromptPolicyRef.current.openManual();
@@ -3610,9 +3581,6 @@ function MainApp() {
               <DashboardPage onNavigate={setPage} onOpenPlatformLayout={openPlatformLayoutModal}
                 onEasterEggTriggerClick={handleBreakoutEntryTriggerClick} />
             )}
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'api-relay'}>
-            <ApiKeyFunPage />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'overview'}>
             <AccountsPage onNavigate={setPage} />

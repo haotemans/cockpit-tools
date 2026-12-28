@@ -1,12 +1,10 @@
 import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
 import { WORKSPACE_PINS_KEY } from '../../utils/durableUiSettings';
-import { partitionWorkspaceCatalog, pinsWithRelayPosition, readWorkspacePins, workspaceCatalog } from '../workspace/workspaceNavigation';
+import { partitionWorkspaceCatalog, readWorkspacePins, workspaceCatalog } from '../workspace/workspaceNavigation';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isMenuVisiblePlatform, type PlatformId } from '../../types/platform';
 import {
-  API_RELAY_LAYOUT_ENTRY_ID,
-  type ApiRelayLayoutEntryId,
   makePlatformEntryId,
   resolveGroupChildIcon,
   resolveGroupChildName,
@@ -26,11 +24,11 @@ import {
 import { getPlatformLabel } from '../../utils/platformLabel';
 import { readClassicPlatformSections } from '../../utils/sideNavPlatformEntries';
 
-export type SideNavEntryId = PlatformLayoutEntryId | ApiRelayLayoutEntryId;
+export type SideNavEntryId = PlatformLayoutEntryId;
 
 export interface SideNavEntry {
   id: SideNavEntryId;
-  kind: 'platform' | 'api-relay';
+  kind: 'platform';
   label: string;
   hidden: boolean;
   targetPlatformId: PlatformId | null;
@@ -39,7 +37,7 @@ export interface SideNavEntry {
   childIcon?: ReturnType<typeof resolveGroupChildIcon>;
 }
 
-export function useSideNavEntries(sponsorEntryVisible = false) {
+export function useSideNavEntries() {
   const storedPins = useDurableUiSetting(WORKSPACE_PINS_KEY);
   const oldSections = useDurableUiSetting('agtools.side_nav.classic_platform_sections.v1');
   const oldLayout = useDurableUiSetting('agtools.side_nav.layout.v1');
@@ -50,9 +48,6 @@ export function useSideNavEntries(sponsorEntryVisible = false) {
     sidebarEntryIds,
     sidebarPlatformIds,
     platformGroups,
-    apiRelaySidebarVisible,
-    apiRelayDashboardVisible,
-    apiRelayEntryOrder,
   } = usePlatformLayoutStore();
   const remoteHiddenPlatformIds = useRemoteConfigStore((state) => state.hiddenPlatformIds);
   const activeEnvironmentId = useRemoteEnvironmentStore((state) => state.activeEnvironmentId);
@@ -69,7 +64,6 @@ export function useSideNavEntries(sponsorEntryVisible = false) {
       isMenuVisiblePlatform(platformId) && !remoteHiddenPlatformSet.has(platformId),
     [remoteHiddenPlatformSet],
   );
-  const apiRelayEntryVisible = sponsorEntryVisible && (apiRelaySidebarVisible || apiRelayDashboardVisible);
 
   const orderedEntries = useMemo<SideNavEntry[]>(() => {
     const platformEntries: SideNavEntry[] = orderedEntryIds
@@ -124,27 +118,8 @@ export function useSideNavEntries(sponsorEntryVisible = false) {
       })
       .filter((entry): entry is SideNavEntry => !!entry);
 
-    if (!apiRelayEntryVisible) {
-      return platformEntries;
-    }
-
-    const result = [...platformEntries];
-    const preceding = new Set(orderedEntryIds.slice(0, apiRelayEntryOrder));
-    const insertIndex = result.filter(entry => entry.id !== API_RELAY_LAYOUT_ENTRY_ID && preceding.has(entry.id)).length;
-    result.splice(insertIndex, 0, {
-      id: API_RELAY_LAYOUT_ENTRY_ID,
-      kind: 'api-relay',
-      label: t('nav.apiRelay', '中转站'),
-      hidden: !apiRelayDashboardVisible,
-      targetPlatformId: null,
-      platformIds: [],
-      group: null,
-    });
-    return result;
+    return platformEntries;
   }, [
-    apiRelayEntryOrder,
-    apiRelayDashboardVisible,
-    apiRelayEntryVisible,
     orderedEntryIds,
     platformGroups,
     hiddenSet,
@@ -185,22 +160,14 @@ export function useSideNavEntries(sponsorEntryVisible = false) {
     return [...new Set(selected.flatMap(id => byEntry.get(id) ?? []))];
   }, [storedPins, oldLayout, oldSections, orderedEntriesWithChildren, sidebarSet, sidebarPlatformIds]);
 
-  const rankedPins = useMemo(() => pinsWithRelayPosition(pins, orderedEntriesWithChildren), [pins, orderedEntriesWithChildren]);
   const { sidebarMenuEntries, moreMenuEntries } = useMemo(() => {
     const { pinned, others } = partitionWorkspaceCatalog(workspaceCatalog(orderedEntriesWithChildren), pins);
-    const relay = orderedEntriesWithChildren.find(item => item.kind === 'api-relay');
     const sidebarMenuEntries = pinned.map(item => item.entry);
     // Keep the original layout order after removing group headings and pinned children.
     const unpinned = new Set(others.map(item => item.entry));
-    if (relay && !apiRelaySidebarVisible) unpinned.add(relay);
     const moreMenuEntries = orderedEntriesWithChildren.filter(entry => unpinned.has(entry));
-    if (relay && apiRelaySidebarVisible) {
-      const before = rankedPins.slice(0, rankedPins.indexOf('api-relay'));
-      const index = pinned.filter(item => before.includes(item.id)).length;
-      sidebarMenuEntries.splice(index, 0, relay);
-    }
     return { sidebarMenuEntries, moreMenuEntries };
-  }, [orderedEntriesWithChildren, pins, rankedPins, apiRelaySidebarVisible]);
+  }, [orderedEntriesWithChildren, pins]);
 
   const remoteSidebarEntries = useMemo<SideNavEntry[]>(() => {
     if (!isRemoteEnvironment) return [];
@@ -225,5 +192,5 @@ export function useSideNavEntries(sponsorEntryVisible = false) {
     };
   }
 
-  return { platformGroups, pins: rankedPins, catalogEntries: orderedEntriesWithChildren, sidebarMenuEntries, moreMenuEntries };
+  return { platformGroups, pins, catalogEntries: orderedEntriesWithChildren, sidebarMenuEntries, moreMenuEntries };
 }

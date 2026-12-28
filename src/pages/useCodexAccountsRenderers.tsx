@@ -665,7 +665,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       });
   
     // Cards, table rows and the two selected accounts must agree on the provider, its plan and visible usage.
-    const overviewPlan = (account: CodexAccount, presentation: ReturnType<typeof resolvePresentation>, card: boolean) => {
+    const overviewPlan = (account: CodexAccount, presentation: ReturnType<typeof resolvePresentation>) => {
       const isApiKeyAccount = isCodexApiKeyAccount(account);
       const isCockpitAccount = isApiKeyAccount && Boolean(apiKeyUsageMap[account.id]?.summary?.cockpit);
       const cardSkin = isCockpitAccount ? "codex-card-skin-cockpit" : isApiKeyAccount ? resolveCodexAccountCardSkin(account.api_base_url) : "";
@@ -701,7 +701,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       const { className: displayPlanClass, label: displayPlanLabel } = getCodexOverviewPlanBadge(
         presentation, {
           isCockpitAccount, officialApi, isSponsorApiKeyAccount, isQuotaAwareApiKeyAccount,
-          providerName: isSponsorApiKeyAccount && (!card || cardSkin !== "codex-card-skin-apikey-fun") ? apiProviderName : undefined,
+          providerName: isSponsorApiKeyAccount ? apiProviderName : undefined,
         },
       );
       return {
@@ -713,7 +713,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
 
     const presentForComparison = (account: CodexAccount) => {
       const info = resolvePresentation(account);
-      const plan = overviewPlan(account, info, true);
+      const plan = overviewPlan(account, info);
       if (!plan.isApiKeyAccount) return info;
       const visible = plan.showApiKeyUsagePanel || (isCodexNewApiAccount(account) && !hideRelayQuota);
       const quotaItems = !visible ? [] : isCodexNewApiAccount(account)
@@ -738,7 +738,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           isApiKeyAccount, isCockpitAccount, cardSkin, apiProviderName, apiKeyUsageProvider,
           showApiKeyUsagePanel, isSub2ApiUsageAccount, isTokenPlanUsageAccount, isQuotaAwareApiKeyAccount,
           isSponsorApiKeyAccount, officialApi, displayPlanClass, displayPlanLabel,
-        } = overviewPlan(account, presentation, true);
+        } = overviewPlan(account, presentation);
         const serverRevokedReauth = isCodexServerRevokedReauth(account);
         const refreshTokenReusedState = isCodexRefreshTokenReusedAccount(account);
         const switchOrLaunchBlockedReason =
@@ -1594,7 +1594,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           isApiKeyAccount, isCockpitAccount, apiProviderName, apiKeyUsageProvider,
           showApiKeyUsagePanel, isSub2ApiUsageAccount, isTokenPlanUsageAccount, isQuotaAwareApiKeyAccount,
           isSponsorApiKeyAccount, officialApi, displayPlanClass, displayPlanLabel,
-        } = overviewPlan(account, presentation, false);
+        } = overviewPlan(account, presentation);
         const serverRevokedReauth = isCodexServerRevokedReauth(account);
         const refreshTokenReusedState = isCodexRefreshTokenReusedAccount(account);
         const switchOrLaunchBlockedReason =

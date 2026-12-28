@@ -28,15 +28,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import apiKeyFunIcon from '../assets/icons/apikey-fun.png';
 import { isMenuVisiblePlatform, isTrayPlatform, MENU_VISIBLE_PLATFORM_IDS, PlatformId } from '../types/platform';
-import { useSponsorStore } from '../stores/useSponsorStore';
 import { useSideNavEntries } from './layout/useSideNavEntries';
 import { saveDurableUiSetting, WORKSPACE_PINS_KEY } from '../utils/durableUiSettings';
 import { moveLayoutPins, setWorkspacePins } from './workspace/workspaceNavigation';
 import {
-  API_RELAY_LAYOUT_ENTRY_ID,
-  ApiRelayLayoutEntryId,
   getGroupChildConfig,
   parseGroupEntryId,
   parsePlatformEntryId,
@@ -69,11 +65,11 @@ interface PlatformLayoutModalProps {
   onClose: () => void;
 }
 
-type LayoutEntryId = PlatformLayoutEntryId | ApiRelayLayoutEntryId;
+type LayoutEntryId = PlatformLayoutEntryId;
 
 interface LayoutEntryItem {
   id: LayoutEntryId;
-  type: 'platform' | 'group' | 'api-relay' | 'shortcut';
+  type: 'platform' | 'group' | 'shortcut';
   label: string;
   hidden: boolean;
   group: PlatformLayoutGroup | null;
@@ -112,10 +108,6 @@ function normalizeCustomIconName(fileName?: string) {
     return `Custom ${new Date().toLocaleDateString()}`;
   }
   return trimmed;
-}
-
-function isPlatformLayoutEntryId(id: LayoutEntryId): id is PlatformLayoutEntryId {
-  return id !== API_RELAY_LAYOUT_ENTRY_ID;
 }
 
 function loadCustomIcons(): PlatformLayoutCustomIcon[] {
@@ -383,8 +375,6 @@ export function PlatformLayoutModal({
     hiddenEntryIds,
     trayPlatformIds,
     platformGroups,
-    apiRelaySidebarVisible,
-    apiRelayDashboardVisible,
     apiRelayEntryOrder,
     disabledPlatformIds,
     reorderGroupPlatforms,
@@ -392,14 +382,11 @@ export function PlatformLayoutModal({
     setHiddenEntry,
     setDisabledPlatform,
     setTrayPlatform,
-    setApiRelaySidebarVisible,
-    setApiRelayDashboardVisible,
     upsertPlatformGroup,
     removePlatformGroup,
     resetPlatformLayout,
   } = usePlatformLayoutStore();
-  const apiRelayEntryEnabled = useSponsorStore((state) => Boolean(state.state.sponsorModule));
-  const { pins } = useSideNavEntries(apiRelayEntryEnabled);
+  const { pins } = useSideNavEntries();
 
   const [customIcons, setCustomIcons] = useState<PlatformLayoutCustomIcon[]>(() => loadCustomIcons());
   const [customIconStorageFailed, setCustomIconStorageFailed] = useState(false);
@@ -524,40 +511,15 @@ export function PlatformLayoutModal({
       });
     }
 
-    if (apiRelayEntryEnabled) {
-      const preceding = new Set(orderedEntryIds.slice(0, apiRelayEntryOrder));
-      const insertIndex = result.filter(entry => entry.id !== API_RELAY_LAYOUT_ENTRY_ID && preceding.has(entry.id)).length;
-      result.splice(insertIndex, 0, {
-        id: API_RELAY_LAYOUT_ENTRY_ID,
-        type: 'api-relay',
-        label: t('nav.apiRelay', '中转站'),
-        hidden: !apiRelayDashboardVisible,
-        group: null,
-        defaultPlatformId: null,
-        platformIds: [],
-      });
-    }
-
     return result;
   }, [
     orderedEntryIds,
     platformGroups,
     hiddenSet,
     t,
-    apiRelayEntryEnabled,
-    apiRelayEntryOrder,
-    apiRelayDashboardVisible,
   ]);
 
-  const layoutEntryOrderIds = useMemo<LayoutEntryId[]>(() => {
-    const result: LayoutEntryId[] = [...orderedEntryIds];
-    if (!apiRelayEntryEnabled) {
-      return result;
-    }
-    const insertIndex = Math.max(0, Math.min(apiRelayEntryOrder, result.length));
-    result.splice(insertIndex, 0, API_RELAY_LAYOUT_ENTRY_ID);
-    return result;
-  }, [apiRelayEntryEnabled, apiRelayEntryOrder, orderedEntryIds]);
+  const layoutEntryOrderIds = orderedEntryIds;
 
   const allGroupIds = useMemo(
     () => entries.filter((entry) => entry.type === 'group' && !!entry.group).map((entry) => entry.id),
@@ -749,11 +711,7 @@ export function PlatformLayoutModal({
   };
 
   const commitLayoutEntryOrder = (nextIds: LayoutEntryId[]) => {
-    const nextApiRelayOrder = nextIds.indexOf(API_RELAY_LAYOUT_ENTRY_ID);
-    setLayoutEntryOrder(
-      nextIds.filter(isPlatformLayoutEntryId),
-      nextApiRelayOrder >= 0 ? nextApiRelayOrder : apiRelayEntryOrder,
-    );
+    setLayoutEntryOrder(nextIds, apiRelayEntryOrder);
   };
 
   const savePins = (next: string[]) => {
@@ -771,8 +729,7 @@ export function PlatformLayoutModal({
     const from = layoutEntryOrderIds.findIndex((id) => id === activeId);
     const to = layoutEntryOrderIds.findIndex((id) => id === overId);
     if (from < 0 || to < 0 || from === to) return;
-    const blocks = layoutEntryOrderIds.map(id => id === API_RELAY_LAYOUT_ENTRY_ID
-      ? ['api-relay'] : resolveEntryPlatformIds(id, platformGroups));
+    const blocks = layoutEntryOrderIds.map(id => resolveEntryPlatformIds(id, platformGroups));
     savePins(moveLayoutPins(pins, blocks, from, to));
     commitLayoutEntryOrder(arrayMove(layoutEntryOrderIds, from, to));
   };
@@ -797,31 +754,23 @@ export function PlatformLayoutModal({
     return platform ? [platform] : entries.find(entry => entry.id === id)?.platformIds ?? [];
   };
   const isSidebarEntrySelected = (id: LayoutEntryId) => {
-    if (id === API_RELAY_LAYOUT_ENTRY_ID) return apiRelaySidebarVisible;
     const ids = platformIdsFor(id);
     return ids.length > 0 && ids.every(platform => pinned.has(platform));
   };
   const isDashboardEntryVisible = (entry: LayoutEntryItem) =>
-    entry.type === 'api-relay' ? apiRelayDashboardVisible : !entry.hidden;
+    !entry.hidden;
   const sidebarCandidates = entries.flatMap(entry => entry.platformIds);
-  const sidebarSelectedCount = sidebarCandidates.filter(id => pinned.has(id)).length
-    + Number(apiRelayEntryEnabled && apiRelaySidebarVisible);
+  const sidebarSelectedCount = sidebarCandidates.filter(id => pinned.has(id)).length;
   const sidebarBulkEnabled = entries.length > 0 && entries.every(entry => isSidebarEntrySelected(entry.id));
   const setSidebarSelection = (id: LayoutEntryId, enabled: boolean) => {
-    if (id === API_RELAY_LAYOUT_ENTRY_ID) setApiRelaySidebarVisible(enabled);
-    else savePins(setWorkspacePins(pins, platformIdsFor(id), enabled));
+    savePins(setWorkspacePins(pins, platformIdsFor(id), enabled));
   };
   const handleBulkSidebar = (enabled: boolean) => {
     savePins(setWorkspacePins(pins, sidebarCandidates, enabled));
-    if (apiRelayEntryEnabled) setApiRelaySidebarVisible(enabled);
   };
 
   const handleBulkDashboard = (enabled: boolean) => {
     entries.forEach((entry) => {
-      if (entry.type === 'api-relay') {
-        setApiRelayDashboardVisible(enabled);
-        return;
-      }
       setHiddenEntry(entry.id as PlatformLayoutEntryId, !enabled);
     });
   };
@@ -843,7 +792,6 @@ export function PlatformLayoutModal({
   // 批量操作必须覆盖分组内的子平台，否则 entries 全是 group 类型时等于空循环
   const handleBulkEnable = (enabled: boolean) => {
     for (const entry of entries) {
-      if (entry.type === 'api-relay') continue;
       for (const platformId of entry.platformIds) {
         setDisabledPlatform(platformId, !enabled);
       }
@@ -853,7 +801,6 @@ export function PlatformLayoutModal({
     entries.length > 0 &&
     entries.every(
       (entry) =>
-        entry.type === 'api-relay' ||
         entry.platformIds.every((id) => !disabledSet.has(makePlatformEntryId(id))),
     );
 
@@ -1239,7 +1186,6 @@ export function PlatformLayoutModal({
             onReorder={reorderEntries}
           >
             {entries.map((entry) => {
-              const isApiRelayEntry = entry.type === 'api-relay';
               const selected = isSidebarEntrySelected(entry.id);
               const isGroup = entry.type === 'group' && !!entry.group;
               const groupId = entry.id;
@@ -1256,7 +1202,6 @@ export function PlatformLayoutModal({
 
               const rowClass = [
                 'platform-layout-row',
-                isApiRelayEntry ? 'is-api-relay-entry' : '',
                 entry.hidden ? 'is-hidden' : '',
               ]
                 .join(' ')
@@ -1308,14 +1253,7 @@ export function PlatformLayoutModal({
                       )}
 
                       <div className="platform-layout-icon">
-                        {isApiRelayEntry ? (
-                          <img
-                            src={apiKeyFunIcon}
-                            alt=""
-                            className="platform-layout-group-icon"
-                            style={{ width: 18, height: 18 }}
-                          />
-                        ) : entry.group ? (
+                        {entry.group ? (
                           renderGroupIcon(entry.group, 18)
                         ) : entry.defaultPlatformId ? (
                           renderPlatformIcon(entry.defaultPlatformId, 18)
@@ -1338,12 +1276,6 @@ export function PlatformLayoutModal({
 
                     <div className="platform-layout-controls-grid" onClick={(event) => event.stopPropagation()}>
                       {/* 启用排在最前：它是影响面最大的动作（会停止一切后台活动） */}
-                      {isApiRelayEntry && (
-                        <span className="platform-layout-toggle platform-layout-enable-placeholder" aria-hidden="true">
-                          <span className="platform-layout-checkbox-placeholder" />
-                          <span>{t('platformLayout.enabledToggle', '启用')}</span>
-                        </span>
-                      )}
                       {entry.type === 'platform' && (
                         <label
                           className={`platform-layout-toggle ${disabledSet.has(entry.id) ? 'is-disabled' : ''}`}
@@ -1394,12 +1326,8 @@ export function PlatformLayoutModal({
                       <label className="platform-layout-toggle">
                         <input
                           type="checkbox"
-                          checked={isApiRelayEntry ? apiRelayDashboardVisible : !entry.hidden}
+                          checked={!entry.hidden}
                           onChange={(event) => {
-                            if (isApiRelayEntry) {
-                              setApiRelayDashboardVisible(event.target.checked);
-                              return;
-                            }
                             setHiddenEntry(entry.id as PlatformLayoutEntryId, !event.target.checked);
                           }}
                         />
@@ -1408,11 +1336,6 @@ export function PlatformLayoutModal({
 
                       <label
                         className={`platform-layout-toggle ${trayUnavailable ? 'is-disabled' : ''}`}
-                        title={
-                          isApiRelayEntry
-                            ? t('platformLayout.apiRelayTrayDisabled', '中转站暂不支持菜单栏显示')
-                            : undefined
-                        }
                       >
                         <input
                           type="checkbox"

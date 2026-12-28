@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
 import { applyRelayRoutes, type RelayRoutes } from '../utils/apikeyFunLinks';
-import { useSponsorStore } from './useSponsorStore';
 import { create } from 'zustand';
 import type { PlatformId } from '../types/platform';
 import type { RemoteConfigState } from '../types/remoteConfig';
@@ -51,7 +50,6 @@ export const useRemoteConfigStore = create<RemoteConfigStoreState>((set, get) =>
         : await getRemoteConfigState();
       if (request !== latestRead) return get().state;
       const changed = nextState.relayRoutes && applyRelayRoutes(nextState.relayRoutes);
-      if (changed) void useSponsorStore.getState().fetchState();
       if (changed || nextState.relayMigrated) window.dispatchEvent(new CustomEvent('sponsor-routes-updated'));
       set({
         state: nextState,

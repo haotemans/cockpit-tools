@@ -3,7 +3,6 @@ import { AccountRemovalDialog } from '../components/platform/AccountRemovalDialo
 import { useDialogControls } from '../hooks/useDialogControls';
 import { CardCommands } from '../components/workspace/features/CardCommands';
 import { AccountListError } from '../components/AccountListError';
-import { relayRoute } from '../utils/apikeyFunLinks';
 import { guideAdded, guideUsed } from '../components/account-guide/model';
 import { AccountGuide, EmptyGuide } from '../components/account-guide/AccountGuide';
 import { AccountCard, AccountCardMeta, AccountTags } from '../components/platform/AccountAppearance';
@@ -130,8 +129,6 @@ import {
   resolveClaudeQuotaClassForDisplayValue,
 } from '../utils/claudeQuotaDisplayPreference';
 import {
-  CLAUDE_APIKEY_FUN_BASE_URL,
-  CLAUDE_APIKEY_FUN_PROVIDER_ID,
   CLAUDE_API_PROVIDER_CUSTOM_ID,
   CLAUDE_API_PROVIDER_PRESETS,
   getDefaultClaudeApiProviderPresetId,
@@ -147,11 +144,6 @@ import {
   getDefaultClaudeDesktopGatewayProviderPresetId,
   inferClaudeDesktopGatewayApiKeyField,
 } from '../utils/claudeDesktopProviderPresets';
-import {
-  APIKEY_FUN_PREFILL_EVENT,
-  consumeApiKeyFunPrefill,
-  type ApiKeyFunPrefillPayload,
-} from '../utils/apiKeyFunPrefill';
 import { getPlatformLabel } from '../utils/platformMeta';
 import {
   applyClaudeApiProviderTemplateValue,
@@ -414,21 +406,6 @@ function buildClaudeDesktopGatewayDesktopModelOptions(
     ...options,
     { value: CLAUDE_DESKTOP_GATEWAY_CUSTOM_DESKTOP_MODEL, label: customLabel },
   ];
-}
-
-function isClaudeApiKeyFunAccount(account: ClaudeAccount): boolean {
-  const providerId = account.api_provider_id?.trim().toLowerCase();
-  const sourceTag = account.api_provider_source_tag?.trim().toLowerCase();
-  const providerName = account.api_provider_name?.trim().toLowerCase();
-  const baseUrl = account.api_base_url?.trim().toLowerCase();
-  return (
-    providerId === CLAUDE_APIKEY_FUN_PROVIDER_ID ||
-    sourceTag === 'apikey_fun' ||
-    Boolean(relayRoute(baseUrl)) ||
-    providerName === 'apikey.fan' ||
-    providerName === 'apikey.fun' ||
-    Boolean(baseUrl && /(^https?:\/\/)?([^/]+\.)?apikey\.(?:fan|fun)(\/|$)/i.test(baseUrl))
-  );
 }
 
 function buildClaudeQuotaSummaryItems(account: ClaudeAccount, t: TFunction, localized: boolean): ClaudeQuotaSummaryItem[] {
@@ -1093,89 +1070,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     }
     setAddTab(tab);
   };
-
-  const applyApiKeyFunPrefill = useCallback(
-    (request: ApiKeyFunPrefillPayload) => {
-      const key = request.apiKey.trim();
-      if (!key) return;
-
-      if (request.target === 'claude_desktop') {
-        const models = (request.modelCatalog ?? []).map((model) => model.trim()).filter(Boolean);
-        const claudeModels = models.filter(isClaudeDesktopGatewayRouteModel);
-        const baseUrl = request.baseUrl?.trim() || CLAUDE_APIKEY_FUN_BASE_URL;
-        const normalizedBaseUrl = normalizeClaudeApiProviderBaseUrl(baseUrl) || baseUrl;
-        resetAddModalState('desktop');
-        setActiveSection('desktop');
-        setShowAddModal(true);
-        setAddTab('desktopGateway');
-        setApiProviderPresetId(CLAUDE_APIKEY_FUN_PROVIDER_ID);
-        setApiBaseUrlInput(baseUrl);
-        setApiProviderTemplateValues({});
-        setApiKeyModelCatalogOverride(null);
-        setApiKeyNameInput(request.apiKeyName?.trim() || request.providerName?.trim() || 'APIKEY.FUN');
-        setApiKeyInput(key);
-        setApiKeyInputVisible(false);
-        setDesktopGatewayAuthScheme('bearer');
-        setDesktopGatewayUpstreamModels(models);
-        if (claudeModels.length > 0) {
-          setDesktopGatewayConnectionMode('direct');
-          setDesktopGatewayModelsInput(claudeModels.join('\n'));
-          setDesktopGatewayModelMappings([]);
-          setDesktopGatewayMappingsExpanded(false);
-        } else {
-          setDesktopGatewayConnectionMode('local_mapping');
-          setDesktopGatewayModelsInput(DEFAULT_CLAUDE_DESKTOP_GATEWAY_MODELS.join('\n'));
-          setDesktopGatewayModelMappings(buildClaudeDesktopGatewayMappings(
-            DEFAULT_CLAUDE_DESKTOP_GATEWAY_MODELS,
-            models,
-          ));
-          setDesktopGatewayMappingsExpanded(false);
-        }
-        setDesktopGatewayModelsError(null);
-        setDesktopGatewayModelsMessage(t(
-          'apiKeyFun.prefill.claudeDesktopReady',
-          '已带入 APIKEY.FUN 配置，请确认后添加到 Claude。',
-        ));
-        desktopGatewayModelsFetchSignatureRef.current = normalizedBaseUrl
-          ? `${key}\n${normalizedBaseUrl}\nbearer`
-          : '';
-        setAddModalError(null);
-        return;
-      }
-
-      if (request.target === 'claude_cli') {
-        resetAddModalState('cli');
-        setActiveSection('cli');
-        setShowAddModal(true);
-        setAddTab('apikey');
-        setApiProviderPresetId(CLAUDE_APIKEY_FUN_PROVIDER_ID);
-        setApiBaseUrlInput(request.baseUrl?.trim() || CLAUDE_APIKEY_FUN_BASE_URL);
-        setApiProviderTemplateValues({});
-        setApiKeyModelCatalogOverride(request.modelCatalog ?? null);
-        setApiKeyNameInput(request.apiKeyName?.trim() || request.providerName?.trim() || 'APIKEY.FUN');
-        setApiKeyInput(key);
-        setApiKeyInputVisible(false);
-        setAddModalError(null);
-      }
-    },
-    [resetAddModalState, setAddModalError, t],
-  );
-
-  useEffect(() => {
-    const consumePrefill = () => {
-      const request =
-        consumeApiKeyFunPrefill('claude_desktop') ||
-        consumeApiKeyFunPrefill('claude_cli');
-      if (request) {
-        applyApiKeyFunPrefill(request);
-      }
-    };
-    consumePrefill();
-    window.addEventListener(APIKEY_FUN_PREFILL_EVENT, consumePrefill);
-    return () => {
-      window.removeEventListener(APIKEY_FUN_PREFILL_EVENT, consumePrefill);
-    };
-  }, [applyApiKeyFunPrefill]);
 
   const handleImportCliFromLocal = async () => {
     setCliImportingLocal(true);
@@ -2773,7 +2667,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     const isApiKey = authMode === 'api_key';
                     const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
                     const isProviderAccount = isApiKey || isDesktopGateway;
-                    const isSponsorApiKeyAccount = isProviderAccount && isClaudeApiKeyFunAccount(account);
                     const isCurrent = effectiveCurrentAccountId === account.id;
                     const isSelected = selectedIds.has(account.id);
                     const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
@@ -2790,7 +2683,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     return (
                       <AccountCard
                         key={account.id}
-                        className={`codex-account-card claude-account-card ${isProviderAccount ? 'claude-api-key-card' : ''} ${isSponsorApiKeyAccount ? 'sponsor-api-account' : ''} ${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}
+                        className={`codex-account-card claude-account-card ${isProviderAccount ? 'claude-api-key-card' : ''} ${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}
                       >
                         <div className="card-top">
                           <div className="card-select">
@@ -2903,7 +2796,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                         const isApiKey = authMode === 'api_key';
                         const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
                         const isProviderAccount = isApiKey || isDesktopGateway;
-                        const isSponsorApiKeyAccount = isProviderAccount && isClaudeApiKeyFunAccount(account);
                         const isCurrent = effectiveCurrentAccountId === account.id;
                         const isSelected = selectedIds.has(account.id);
                         const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
@@ -2913,7 +2805,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                             ? apiProviderLabel || displayEmail
                             : displayEmail;
                         return (
-                          <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''} ${isSponsorApiKeyAccount ? 'sponsor-api-account' : ''}`}>
+                          <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}>
                             <td>
                               <input
                                 type="checkbox"
@@ -3216,7 +3108,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                         {selectedFormProviderPreset.baseUrls.map((baseUrl) => (
                           <button
                             key={baseUrl || 'official'}
-                            title={relayRoute(baseUrl) ? baseUrl : undefined}
                             type="button"
                             className={`claude-provider-endpoint-chip ${apiBaseUrlInput === applyClaudeApiProviderTemplateValue(baseUrl, apiProviderTemplateValues) ? 'active' : ''}`}
                             onClick={() => {
@@ -3226,16 +3117,11 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                               }
                             }}
                           >
-                            {relayRoute(baseUrl) === 'mainland' ? t('apiKeyFun.route.mainland')
-                              : relayRoute(baseUrl) === 'global' ? t('apiKeyFun.route.global')
-                              : applyClaudeApiProviderTemplateValue(baseUrl, apiProviderTemplateValues) ||
+                            {applyClaudeApiProviderTemplateValue(baseUrl, apiProviderTemplateValues) ||
                               t('claude.apiKey.officialEndpoint', '官方默认')}
                           </button>
                         ))}
                       </div>
-                      {relayRoute(apiBaseUrlInput) === 'mainland' && (
-                        <span className="form-hint">{t('apiKeyFun.route.limit')}</span>
-                      )}
                     </div>
                   )}
                   {addTab !== 'desktopGateway' && selectedApiProviderPreset?.templateValues &&

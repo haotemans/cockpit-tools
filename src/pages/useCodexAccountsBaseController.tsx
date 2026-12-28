@@ -51,7 +51,6 @@ import type { CodexLocalAccessState } from "../types/codexLocalAccess";
 import type { InstanceDefaults } from "../types/instance";
 import { emitAccountsChanged } from "../utils/accountSyncEvents";
 import { CODEX_CUSTOM_SORT_ACTIVE_KEY } from "../utils/codexAccountOverview";
-import { useSponsorStore } from "../stores/useSponsorStore";
 import { buildCodexExportContent, buildCodexExportFileNameBase, hasCodexExportAgentIdentity, hasCodexExportSensitiveNotes, type CodexExportFormat } from "../utils/codexExportFormats";
 import { readAccountsOverviewFilterPersistenceEnabled, readAccountsOverviewFilterStringArray, resolveAccountSortMode } from "../utils/accountsOverviewFilterPersistence";
 import { getMfaOtpToken, parseMfaCredentialInput, type MfaRecord } from "../utils/mfaVault";
@@ -64,8 +63,6 @@ export function useCodexAccountsBaseController() {
   const isMacOS = usePlatformRuntimeSupport("macos-only");
     const isWindows = usePlatformRuntimeSupport("windows-only");
     const isCliLaunchSupported = isMacOS || isWindows;
-    const sponsorModule = useSponsorStore((state) => state.state.sponsorModule);
-    const fetchSponsorState = useSponsorStore((state) => state.fetchState);
     const [activeTab, setActiveTab] = useState<CodexTab>("overview");
     const [wakeupPresetManagerSignal, setWakeupPresetManagerSignal] = useState(0);
     const [fullQuotaWakeupOpenRequest, setFullQuotaWakeupOpenRequest] =
@@ -2602,7 +2599,6 @@ export function useCodexAccountsBaseController() {
     externalImportProgress,
     fetchAccounts,
     fetchCurrentAccount,
-    fetchSponsorState,
     filterTypes,
     formatDate,
     formatResetCreditAbsoluteTime,
@@ -2823,7 +2819,6 @@ export function useCodexAccountsBaseController() {
     showTagModal,
     sortBy,
     sortDirection,
-    sponsorModule,
     store,
     switchAccount,
     syncImportedAccountsToApiService,

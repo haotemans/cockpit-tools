@@ -38,7 +38,6 @@ import { useTraeAccountStore } from '../stores/useTraeAccountStore';
 import { useWorkbuddyAccountStore } from '../stores/useWorkbuddyAccountStore';
 import { useMinimaxCodeAccountStore } from '../stores/useMinimaxCodeAccountStore';
 import { useZedAccountStore } from '../stores/useZedAccountStore';
-import { useSponsorStore } from '../stores/useSponsorStore';
 import { useRemoteConfigStore } from '../stores/useRemoteConfigStore';
 import {
   resolveEntryPlatformIds,
@@ -385,10 +384,7 @@ export function DashboardPage({
     orderedEntryIds,
     hiddenEntryIds,
     platformGroups,
-    apiRelayDashboardVisible,
   } = usePlatformLayoutStore();
-  const apiRelayEntryEnabled = useSponsorStore((state) => Boolean(state.state.sponsorModule));
-  const apiRelayDashboardEnabled = apiRelayEntryEnabled && apiRelayDashboardVisible;
   const hiddenEntrySet = useMemo(() => new Set(hiddenEntryIds), [hiddenEntryIds]);
   const visibleEntryOrder = useMemo(
     () =>
@@ -2854,7 +2850,6 @@ export function DashboardPage({
           onNavigate={onNavigate}
           onOpenLayout={onOpenPlatformLayout}
           renderPlatform={renderPlatformCard}
-          relayVisible={apiRelayDashboardEnabled}
       />
 
       {launchAgAccount && <AntigravityLaunchDialog

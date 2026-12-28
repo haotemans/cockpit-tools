@@ -20,7 +20,7 @@ type DirectoryProps = Pick<WorkspaceHomeProps, 'pending' | 'unavailable' | 'plat
 };
 
 export function WorkspaceDirectory({
-  pending, unavailable, platformCounts, onNavigate, renderPlatform, onViewAccounts, starting,
+  pending, unavailable, platformCounts, onNavigate, renderPlatform, onViewAccounts,
 }: DirectoryProps) {
   const { t } = useTranslation();
 
@@ -32,9 +32,8 @@ export function WorkspaceDirectory({
   const [preview, setPreview] = useState<PlatformId | null>(null);
   const [editing, setEditing] = useState(false);
   const matches = workspaceQuery(query);
-  const filter = (item: WorkspaceDestination) => item.id === 'api-relay'
-    ? !starting && !onlyAdded && matches([item.entry.label, item.group, item.id])
-    : (!onlyAdded || (isAccountPlatform(item.id) && platformCounts[item.id] > 0)) &&
+  const filter = (item: WorkspaceDestination) =>
+    (!onlyAdded || (isAccountPlatform(item.id) && platformCounts[item.id] > 0)) &&
     matches([item.entry.label, item.group, item.id, getPlatformLabel(item.id, t)]);
   const favorites = pinned.filter(filter);
   const remaining = others.filter(filter);
@@ -47,9 +46,8 @@ export function WorkspaceDirectory({
     const pinLabel = t(isPinned ? 'workspaceUi.unpin' : 'workspaceUi.pin');
     const manage = t('workspaceUi.openPlatform', { name: entry.label });
     const service = id === 'codex_api_service';
-    const relay = id === 'api-relay';
-    const source = relay ? null : workspaceReadSource(id);
-    const count = relay ? 0 : platformCounts[id];
+    const source = workspaceReadSource(id);
+    const count = platformCounts[id];
     const countLabel = !source ? '' : pending.includes(source) && !count ? t('common.loading')
       : unavailable.includes(source) && !count ? t('common.unknown')
       : t('workspaceUi.accountCount', { count });
@@ -76,7 +74,7 @@ export function WorkspaceDirectory({
             </div>
           ) : (
             <div className="workspace-catalog-count">
-              {relay ? null : service ? <CodexServiceStat /> : isAccountPlatform(id) && (
+              {service ? <CodexServiceStat /> : isAccountPlatform(id) && (
                 <button type="button" className="workspace-plain-btn" title={t('dashboard.viewAllAccounts')}
                   onClick={() => onViewAccounts(id)}>
                   <Users size={14} /><span className="workspace-truncate">{countLabel}</span>
@@ -85,7 +83,7 @@ export function WorkspaceDirectory({
             </div>
           )}
           <div className="workspace-catalog-actions">
-            {!service && !relay && <button type="button" className="workspace-icon-btn workspace-preview-toggle"
+            {!service && <button type="button" className="workspace-icon-btn workspace-preview-toggle"
               title={overview} aria-label={overview} aria-expanded={expanded}
               onClick={() => setPreview(expanded ? null : id)}>
               <ChevronDown size={16} />

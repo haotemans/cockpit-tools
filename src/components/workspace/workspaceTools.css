@@ -24,7 +24,7 @@
 
 .workspace-shell :is(.codex-api-service-panel, .codex-api-service-usage-toolbar, .codex-session-usage-summary,
   .codex-top-layout-page, .codex-proxy-manager-content.is-diagnostic, .ag-token-usage-panel,
-  .apikey-fun-dashboard-panel, .cx-sheet, .wakeup-page .toolbar, .wakeup-task-card,
+  .cx-sheet, .wakeup-page .toolbar, .wakeup-task-card,
   .mfa-vault-workspace .query-section, .mfa-vault-workspace .list-panel, .manual-toolbar, .manual-card) {
   min-width: 0;
   border-radius: var(--radius-md);

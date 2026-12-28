@@ -1,6 +1,4 @@
 import { useDialogControls } from '../../hooks/useDialogControls';
-import { relayRoute } from "../../utils/apikeyFunLinks";
-import { RelayRouteSelect } from "../apiKeyFun/RelayRouteSelect";
 import { OpenAIUsageKeyField, OpenAIUsageSettingsButton } from "./OpenAIUsageSettingsDialog";
 import { isOpenAIOfficialUsageUrl } from "../../utils/openaiOfficialUsage";
 import "./CodexModelProviderEditor.css";
@@ -185,9 +183,6 @@ export function CodexModelProviderEditor(props: Props) {
                     }
                     disabled={saving}
                   />
-                  <RelayRouteSelect value={form.baseUrl} disabled={saving}
-                    partner={selectedSponsorTemplateId === "relay:apikey-fun" || currentEditingProvider?.sourceTag === "relay:apikey-fun" || Boolean(relayRoute(currentEditingProvider?.baseUrl))}
-                    onChange={baseUrl => mutateForm({ baseUrl })} />
                 </div>
                 {fieldHint('baseUrl')}
               </div>

@@ -100,7 +100,7 @@ export function WorkspaceNav(props: WorkspaceNavProps) {
   const platformTarget = (item: WorkspaceDestination): JumpTarget => ({
     id: item.id, label: item.entry.label, icon: <WorkspaceIcon platform={item} />,
     active: page === item.page, group: item.group || directory,
-    terms: [item.id, item.id === 'api-relay' ? 'APIKEY.FUN' : getPlatformLabel(item.id, t)],
+    terms: [item.id, getPlatformLabel(item.id, t)],
     open: () => setPage(item.page),
   });
   const sections = [

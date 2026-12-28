@@ -1080,7 +1080,6 @@ pub fn normalize_startup_page(value: &str) -> String {
     }
     const ALLOWED: &[&str] = &[
         "dashboard",
-        "api-relay",
         "overview",
         "antigravity",
         "antigravity-ide",

@@ -829,23 +829,18 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                       >
                         <Pencil size={14} />
                       </button>
-                      <button
+                      {normalizeApiKeyFunOfficialUrl(provider.website || provider.apiKeyUrl || provider.baseUrl) && <button
                         className="card-action-btn"
                         data-card-more
                         onClick={() => {
-                          const targetUrl = normalizeApiKeyFunOfficialUrl(
-                            provider.website ||
-                            provider.apiKeyUrl ||
-                            provider.baseUrl,
-                          );
+                          const targetUrl = normalizeApiKeyFunOfficialUrl(provider.website || provider.apiKeyUrl || provider.baseUrl);
                           if (!targetUrl) return;
                           window.open(targetUrl, "_blank", "noopener,noreferrer");
                         }}
                         title={t("codex.modelProviders.website", "官网")}
-                        disabled={!(provider.website || provider.apiKeyUrl || provider.baseUrl)}
                       >
                         <ExternalLink size={14} />
-                      </button>
+                      </button>}
                       <button
                         className="card-action-btn danger"
                         data-card-more
@@ -2258,7 +2253,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
           },
         ];
 
-        if (provider.apiKeyUrl) {
+        if (normalizeApiKeyFunOfficialUrl(provider.apiKeyUrl)) {
           actions.push({
             key: "keyPage",
             label: t("codex.api.provider.apiKeyPage"),

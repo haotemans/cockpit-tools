@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
 
-test('a relay prefill opens one shared API key dialog without changing the selected Codex tab', t => {
+test('a prefilled API key opens one shared API key dialog without changing the selected Codex tab', t => {
   const tabs = ['overview', 'providers', 'instances', 'sessions', 'wakeup', 'quota-history', 'top-layout'];
   const noop = () => null;
   const dialog = () => null;
@@ -62,7 +62,6 @@ test('saved and preset providers can share a name without exposing or selecting 
     '@tauri-apps/plugin-opener': {},
     '../components/ModalErrorMessage': { ModalErrorMessage: placeholder },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: select },
-    '../components/apiKeyFun/RelayRouteSelect': { RelayRouteSelect: placeholder },
     '../components/codex/OpenAIUsageSettingsDialog': { OpenAIUsageKeyField: placeholder },
     '../utils/codexProviderPresets': {
       CODEX_API_PROVIDER_CUSTOM_ID: 'custom',

@@ -72,10 +72,6 @@ export function WorkspaceRail({ shell, nav, brand, brandTitle, source, destinati
   const disabled = usePlatformLayoutStore(state => state.disabledPlatformIds);
   const platforms = remote ? pinned : [...favorites, ...railPlatforms(source, current, populated, disabled).slice(pinned.length)];
   const localApps = platforms.map(item => {
-    if (item.id === 'api-relay') {
-      return entry({ id: item.id, label: item.entry.label, group: '', icon: <WorkspaceIcon platform={item} />,
-        open: () => setPage(item.page) }, page === item.page);
-    }
     const service = item.id === 'codex_api_service';
     const icon = service && !item.entry.childIcon?.iconCustomDataUrl ? <Boxes size={18} /> : <WorkspaceIcon platform={item} />;
     const suffix = service ? <CodexServiceStat /> :

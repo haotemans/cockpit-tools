@@ -26,7 +26,6 @@ export interface WorkspaceHomeProps {
   onNavigate: (page: Page) => void;
   onOpenLayout: () => void;
   renderPlatform: (id: PlatformId) => ReactNode;
-  relayVisible: boolean;
 }
 
 export function WorkspaceHome(props: WorkspaceHomeProps) {

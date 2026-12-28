@@ -28,8 +28,6 @@ import * as grokInstanceService from "../services/grokInstanceService";
 import * as grokService from "../services/grokService";
 import { useGrokAccountStore } from "../stores/useGrokAccountStore";
 import { getGrokPlanPresentation } from "../presentation/providerPlanBadge";
-import { APIKEY_FUN_PREFILL_EVENT, consumeApiKeyFunPrefill } from "../utils/apiKeyFunPrefill";
-import { resolveApiKeyFunGrokModel } from "../utils/apikeyFunClientConfigs";
 import {
   formatGrokQuotaResetTime,
   formatGrokQuotaUsedTotal,
@@ -236,25 +234,6 @@ export function GrokAccountsPage() {
       setApiModelTouched(false);
     }
   }, [page.showAddModal]);
-
-  const { openAddModal, setTokenInput } = page;
-  useEffect(() => {
-    const prefill = () => {
-      const request = consumeApiKeyFunPrefill("grok");
-      if (!request) return;
-      setActiveTab("overview");
-      openAddModal("token");
-      setApiProviderMode("custom");
-      setApiBaseUrl(request.baseUrl?.trim() ?? "");
-      setApiModel(resolveApiKeyFunGrokModel(request.modelCatalog ?? []) ?? "");
-      setApiBaseUrlTouched(false);
-      setApiModelTouched(false);
-      setTokenInput(request.apiKey);
-    };
-    window.addEventListener(APIKEY_FUN_PREFILL_EVENT, prefill);
-    prefill();
-    return () => window.removeEventListener(APIKEY_FUN_PREFILL_EVENT, prefill);
-  }, [openAddModal, setTokenInput]);
 
   const handleReauthorize = useCallback(
     (account: GrokAccount) => {

@@ -25,7 +25,6 @@ import { useAuthorizationBrowserPreference } from "../hooks/useAuthorizationBrow
 import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import { CODEX_API_PROVIDER_CUSTOM_ID, COCKPIT_API_PROVIDER_ID, COCKPIT_API_PROVIDER_NAME, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById, isCockpitApiProviderBaseUrl } from "../utils/codexProviderPresets";
 import { isApiKeyFunProviderBaseUrl } from "../utils/apikeyFunLinks";
-import { type ApiKeyFunPrefillPayload } from "../utils/apiKeyFunPrefill";
 import { resolveCodexProviderCapabilityProfile } from "../utils/codexProviderGateway";
 import { contextWindowDraftsFromRecord } from "../utils/codexModelContextWindows";
 import { modelInputStates, resolveCodexAutofillKeyId, resolveCodexModelProviderForApiKey } from "../utils/codexModelProviderKeyConfig";
@@ -34,7 +33,7 @@ import { readCodexApiKeyUsageCache, type CodexApiKeyUsageState } from "../servic
 import { parseMfaCredentialInput } from "../utils/mfaVault";
 import { upsertSavedMfaRecord } from "../services/mfaRecoveryService";
 import { parseWindowsOperationError } from "../utils/windowsOperationError";
-import { DEFAULT_CODEX_API_BASE_URL, DEFAULT_CODEX_API_PROVIDER_ID, getDefaultApiProviderPresetId, isSameHttpBaseUrl, normalizeHttpBaseUrl, normalizeSponsorApiProviderTemplates, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, resolveApiProviderPresetDefaults, type OAuthBindingQuotaReserveFieldErrors, type OAuthBindingTargetKind, type SponsorApiProviderTemplate } from "./codexAccountsControllerModel";
+import { DEFAULT_CODEX_API_BASE_URL, DEFAULT_CODEX_API_PROVIDER_ID, getDefaultApiProviderPresetId, isSameHttpBaseUrl, normalizeHttpBaseUrl, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, resolveApiProviderPresetDefaults, type OAuthBindingQuotaReserveFieldErrors, type OAuthBindingTargetKind, type SponsorApiProviderTemplate } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 
 /** 封装 useCodexAccountsPageController 的 useCodexAccountsOAuthController 业务域状态与动作。 */
@@ -48,7 +47,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   | "cockpitApiPanelAccountId"
   | "fetchAccounts"
   | "fetchCurrentAccount"
-  | "fetchSponsorState"
   | "localAccessCollection"
   | "openPendingOAuthNoteModal"
   | "page"
@@ -72,7 +70,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   | "setSortBy"
   | "showAddModal"
   | "sortBy"
-  | "sponsorModule"
   | "syncImportedAccountsToApiService"
   | "updateApiKeyBoundOAuthAccount"
   | "t"
@@ -87,7 +84,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     cockpitApiPanelAccountId,
     fetchAccounts,
     fetchCurrentAccount,
-    fetchSponsorState,
     localAccessCollection,
     openPendingOAuthNoteModal,
     page,
@@ -111,7 +107,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     setSortBy,
     showAddModal,
     sortBy,
-    sponsorModule,
     syncImportedAccountsToApiService,
     updateApiKeyBoundOAuthAccount,
     t,
@@ -322,18 +317,12 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     // A relay key or manual input stays authoritative across provider reloads.
     const [manualApiKey, setManualApiKey] = useState(false);
     const apiProviderPresetExplicitlySelectedRef = useRef(false);
-    const apiKeyFunPrefillModelCatalogRef = useRef<string[] | null>(null);
-    const pendingApiKeyFunCodexPrefillRef =
-      useRef<ApiKeyFunPrefillPayload | null>(null);
   
     const selectedApiProviderPreset = useMemo(
       () => findCodexApiProviderPresetById(apiProviderPresetId),
       [apiProviderPresetId],
     );
-    const sponsorApiProviderTemplates = useMemo(
-      () => normalizeSponsorApiProviderTemplates(sponsorModule?.sponsors),
-      [sponsorModule?.sponsors],
-    );
+    const sponsorApiProviderTemplates = useMemo<SponsorApiProviderTemplate[]>(() => [], []);
     const selectedSponsorApiProviderTemplate = useMemo(
       () =>
         sponsorApiProviderTemplates.find(
@@ -659,15 +648,10 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         }
   
         const isApiKeyFunProvider = isApiKeyFunProviderBaseUrl(normalizedBaseUrl);
-        const apiKeyFunModelCatalog = isApiKeyFunProvider
-          ? (apiKeyFunPrefillModelCatalogRef.current ?? undefined)
-          : undefined;
-        const customProviderDisplayName =
-          trimmedName || (isApiKeyFunProvider ? "APIKEY.FUN" : undefined);
+        const customProviderDisplayName = trimmedName || undefined;
         return {
           apiProviderMode: "custom",
           apiProviderName: customProviderDisplayName,
-          apiModelCatalog: apiKeyFunModelCatalog,
           apiWireApi: isApiKeyFunProvider ? "responses" : undefined,
           accountName: customProviderDisplayName,
         };
@@ -753,16 +737,9 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     }, [reloadManagedProviders]);
   
     useEffect(() => {
-      void fetchSponsorState();
-    }, [fetchSponsorState]);
-  
-    useEffect(() => {
       if (!showAddModal) {
         apiProviderPresetExplicitlySelectedRef.current = false;
         setManualApiKey(false);
-        if (!pendingApiKeyFunCodexPrefillRef.current) {
-          apiKeyFunPrefillModelCatalogRef.current = null;
-        }
         const defaultProvider = resolveApiProviderPresetDefaults(
           defaultApiProviderPresetId,
           sponsorApiProviderTemplates,
@@ -2194,7 +2171,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     };
   return {
     apiBaseUrlInput,
-    apiKeyFunPrefillModelCatalogRef,
     apiKeyInput,
     apiKeyInputVisible,
     apiKeyUsageDetailAccount,
@@ -2288,7 +2264,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     oauthTimeoutInfo,
     oauthUrl,
     oauthUrlCopied,
-    pendingApiKeyFunCodexPrefillRef,
     quickSwitchAccount,
     quickSwitchAccountId,
     quickSwitchApiKeyId,

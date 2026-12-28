@@ -3,7 +3,6 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ChevronRight, ExternalLink, Eye, EyeOff, Info, RefreshCw, Star } from "lucide-react";
 import { ModalErrorMessage } from "../components/ModalErrorMessage";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
-import { RelayRouteSelect } from "../components/apiKeyFun/RelayRouteSelect";
 import { OpenAIUsageKeyField } from "../components/codex/OpenAIUsageSettingsDialog";
 import { isOpenAIOfficialUsageUrl, OPENAI_OFFICIAL_USAGE_BASE_URL } from "../utils/openaiOfficialUsage";
 import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, COCKPIT_API_PROVIDER_ID, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
@@ -173,8 +172,6 @@ export function CodexAccountApiKeyForm(props: CodexAccountsViewProps) {
             autoComplete="off" spellCheck={false} disabled={submitting}
             aria-invalid={urlError} aria-describedby={urlError ? "codex-add-url-error" : undefined}
             placeholder={t("codex.api.baseUrlPlaceholder")} />
-          <RelayRouteSelect value={apiBaseUrlInput} disabled={submitting}
-            partner={apiProviderPresetId === "relay:apikey-fun"} onChange={selectEndpoint} />
           {selectedApiProviderPreset && selectedApiProviderPreset.baseUrls.length > 1 && (
             <SingleSelectDropdown
               className="codex-credential-endpoints" ariaLabel={t("codex.api.provider.endpoint")}

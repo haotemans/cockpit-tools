@@ -16,13 +16,12 @@ import { useWorkspace } from './WorkspaceProvider';
 import { workspaceAccountKey, workspaceMessage, type WorkspaceAccount } from './workspaceAccountModel';
 import { workspaceGaugePercent, workspaceOverview, workspaceResets } from './workspaceOverviewModel';
 import type { WorkspaceDestinationId } from './workspaceNavigation';
-import { WorkspaceRelay } from './WorkspaceRelay';
 import { WorkspaceCodexServiceStatus } from './WorkspaceCodexServiceStatus';
 import './workspaceOverview.css';
 import './features/home.css';
 
 type PlatformLabel = { id: WorkspaceDestinationId; label: string; icon: ReactNode };
-type OverviewProps = Pick<WorkspaceHomeProps, 'accounts' | 'codexService' | 'pending' | 'unavailable' | 'platformCounts' | 'onNavigate' | 'mask' | 'relayVisible'>;
+type OverviewProps = Pick<WorkspaceHomeProps, 'accounts' | 'codexService' | 'pending' | 'unavailable' | 'platformCounts' | 'onNavigate' | 'mask'>;
 
 // A 260° scale with 5% ticks and a longer mark at each quarter.
 // The same sweep and origin drive both the scale and the colored track.
@@ -168,15 +167,15 @@ function SwitchRow({ account, current, mask, onCompare }:  Pick<OverviewProps, '
   );
 }
 
-export function WorkspaceOverview({ accounts, codexService, mask, pending, unavailable, onNavigate, relayVisible }: OverviewProps) {
+export function WorkspaceOverview({ accounts, codexService, mask, pending, unavailable, onNavigate }: OverviewProps) {
   const { t, i18n } = useTranslation();
-  const { pinned, others, favorites, remaining } = useWorkspaceCatalog();
+  const { pinned, others } = useWorkspaceCatalog();
   const flight = useRef<HTMLElement>(null);
   const { focusPlatform, setFocusPlatform, showAccounts, setView, visit } = useWorkspace();
   const platforms = new Map([...pinned, ...others].map(item => [item.id, item]));
   const hidden = new Set([...platforms.values()].filter(item => item.entry.hidden).map(item => item.id));
   const { active, current, ids, attention } = workspaceOverview(accounts, [...platforms.keys()],
-    focusPlatform === 'api-relay' ? '' : focusPlatform, hidden, codexService?.current);
+    focusPlatform, hidden, codexService?.current);
   const options = ids.map(id => {
     const platform = platforms.get(id);
     return {
@@ -185,18 +184,8 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
     };
   });
   const source = options.find(item => item.id === active?.id);
-  const destinations = [...favorites, ...remaining];
-  const relayIndex = destinations.findIndex(item => item.id === 'api-relay');
   const tabs: PlatformLabel[] = [...options];
-  if (relayVisible && relayIndex >= 0) {
-    const item = destinations[relayIndex];
-    const before = new Set(destinations.slice(0, relayIndex).map(destination => destination.id));
-    tabs.splice(ids.filter(id => before.has(id)).length, 0, {
-      id: 'api-relay', label: item.entry.label, icon: <WorkspaceIcon platform={item} />,
-    });
-  }
-  const showRelay = relayVisible && relayIndex >= 0 && focusPlatform === 'api-relay';
-  const selected = showRelay ? tabs.find(item => item.id === 'api-relay') : source;
+  const selected = source;
   const [comparison, setComparison] = useState<{ current: string; candidate: string } | null>(null);
   const activeKey = active?.current && workspaceAccountKey(active.current);
   const comparing = active && activeKey && comparison?.current === activeKey
@@ -206,7 +195,7 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
     if (comparison && !comparing) setComparison(null);
   }, [comparison, comparing]);
   const events = workspaceResets(current, Date.now());
-  const showPeers = showRelay ? current.length > 0 : active && !active.candidates.length
+  const showPeers = active && !active.candidates.length
     && current.length > (active.current ? 1 : 0);
   const emptyLabel = active?.id === 'codex' && unavailable.includes('codex') ? t('dashboard.readUnavailable')
     : active?.id === 'codex' && pending.includes('codex') ? t('common.loading') : t('workspaceUi.noCurrent');
@@ -225,9 +214,7 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
           <section ref={flight} className="workspace-flight" aria-label={selected.label}>
             <WorkspacePlatformStrip options={tabs} active={selected.id}
               label={t('workspaceUi.platforms')} onChange={setFocusPlatform} />
-            {showRelay ? <WorkspaceRelay
-              open={() => { visit('api-relay'); onNavigate('api-relay'); }} />
-              : active && source && <CurrentAccount key={active.id} source={source} account={active.current}
+            {active && source && <CurrentAccount key={active.id} source={source} account={active.current}
                 codexService={active.serviceCurrent ? codexService : undefined} emptyLabel={emptyLabel}
                 canOpenService={platforms.has('codex_api_service')}
                 mask={mask} onNavigate={onNavigate} />}
@@ -265,7 +252,7 @@ export function WorkspaceOverview({ accounts, codexService, mask, pending, unava
                 })}
               </div>
             </section>
-          ) : !showRelay && active && active.count > 0 && source && (
+          ) : active && active.count > 0 && source && (
             <section className="workspace-candidates">
               <div className="workspace-section-title">
                 <h2>{t('workspaceUi.switchAccounts')}</h2>

@@ -27,7 +27,7 @@ type Tool = JumpTarget & { platform?: WorkspacePlatform; task?: string };
 type ToolSection = { label: string; items: Tool[] };
 
 export function useWorkspaceTools({ onNavigate, onOpenLogViewer, onOpenPlatformLayout }: ToolProps,
-  { pinned, others, remote, relay }: Tools, visible = true) {
+  { pinned, others, remote }: Tools, visible = true) {
   const { t } = useTranslation();
   const { openPageLink } = useWorkspace();
   const groups: ToolSection[] = [];
@@ -82,7 +82,6 @@ export function useWorkspaceTools({ onNavigate, onOpenLogViewer, onOpenPlatformL
       }
     }
     add(access, 'proxy-management', t('codex.proxy.management'), Globe2, () => openProxyManagement());
-    if (relay) add(access, 'api-relay', relay.label, PlugZap, () => onNavigate('api-relay'));
     add(extensions, 'mcp-manager', t('nav.mcpManager'), PlugZap, () => onNavigate('mcp-manager'));
     add(extensions, 'skills-manager', t('nav.skillsManager'), Blocks, () => onNavigate('skills-manager'));
     add(support, 'platform-layout', t('platformLayout.title'), SlidersHorizontal, onOpenPlatformLayout);
