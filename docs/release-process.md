@@ -19,7 +19,7 @@ npm run release:preflight
 
 当前 preflight 依次执行：
 
-1. `node scripts/check_locales.cjs` 检查前端和 Rust 源码引用的简体中文文案。桌面端和命令行共用 `src/locales/zh-CN.json`，新增文案只需维护这一份。
+1. `node scripts/check_locales.cjs` 检查前端和 Rust 源码引用的简体中文文案。桌面端和命令行共用 `src/locales/zh-CN.json`，新增文案只需维护这一份。保留 `src/locales/en.json` 和 `src/locales/en-US.json` 供参考。英文缺项不阻断构建，中文缺项仍会报错。
 2. `node scripts/check_modal_sizing.cjs --strict`
 3. `npm run typecheck`
 4. `npm run build`

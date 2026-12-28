@@ -5,7 +5,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { checkChineseResources } = require('./check_locales.cjs');
 
-test('构建只依赖简体中文，前端默认值和其他语言都不能掩盖缺失的中文文案', t => {
+test('英文缺少 2FA 文案不阻断构建，英文和默认值也不能替代缺失的中文', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cockpit-zh-check-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const dir of ['src/locales', 'src-tauri/src', 'crates/cockpit-core/src']) {
@@ -25,7 +25,12 @@ test('构建只依赖简体中文，前端默认值和其他语言都不能掩�
   assert.equal(result.references, 4);
   assert.deepEqual(result.missing, []);
 
-  write('src/locales/en.json', JSON.stringify({ mfaVault: { cards: 'Cards' } }));
+  // 两份英文资源都有卡片标签，但尚未补上 2FA 排序按钮。
+  for (const language of ['en', 'en-US']) {
+    write(`src/locales/${language}.json`, JSON.stringify({ mfaVault: { cards: 'Cards' } }));
+  }
+  assert.deepEqual(checkChineseResources(root), result);
+
   write(file, JSON.stringify({ mfaVault: { sort: '排序' }, common: { refresh: ' ' } }));
   assert.deepEqual(checkChineseResources(root).missing.map(item => item.key).sort(), [
     'common.cancel', 'common.refresh', 'mfaVault.cards',
