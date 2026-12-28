@@ -5375,6 +5375,7 @@
         "syncFailed": "Scansione uso sessioni non riuscita: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Ragionamento registrato per {{covered}} turni su {{total}}. Il ragionamento indica un minimo e l’output un massimo. Il totale non cambia.",
         "title": "30 giorni",
         "scanning": "Scansione…",
         "updating": "Aggiorna…",

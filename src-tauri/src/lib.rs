@@ -437,6 +437,17 @@ pub fn run() {
 
     // Tauri and the tray's window recreation both read this configuration.
     let mut context = create_app_context();
+    // Establish our own taskbar group before any window is created, including
+    // launches from a packaged terminal or another desktop application.
+    #[cfg(windows)]
+    {
+        let id = windows::core::HSTRING::from(context.config().identifier.as_str());
+        if let Err(error) = unsafe {
+            windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(&id)
+        } {
+            logger::log_warn(&format!("[Windows] Could not set taskbar identity: {error}"));
+        }
+    }
     #[cfg(windows)]
     let mut startup_guard = match windows_startup::acquire(&context.config().identifier) {
         Ok(Some(guard)) => Some(guard),

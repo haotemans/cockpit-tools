@@ -5375,6 +5375,7 @@
         "syncFailed": "Nie udało się zeskanować zużycia sesji: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Zapisano rozumowanie dla {{covered}} z {{total}} tur. Rozumowanie podano jako dolną granicę, a wyjście jako górną. Suma pozostaje bez zmian.",
         "title": "30 dni",
         "scanning": "Skan…",
         "updating": "Aktual…",

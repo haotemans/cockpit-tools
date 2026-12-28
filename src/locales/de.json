@@ -5375,6 +5375,7 @@
         "syncFailed": "Sitzungsverbrauch konnte nicht gescannt werden: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Denkaufwand für {{covered}} von {{total}} Runden erfasst. Der Denkaufwand ist eine Untergrenze, die Ausgabe eine Obergrenze. Die Summe bleibt gleich.",
         "title": "30 Tage",
         "scanning": "Scannen…",
         "updating": "Aktual…",

@@ -5375,6 +5375,7 @@
         "syncFailed": "세션 사용량 스캔 실패: {{error}}"
       },
       "summary": {
+        "partialReasoning": "전체 {{total}}회 중 {{covered}}회에 사고량이 기록되었습니다. 사고량은 하한, 출력량은 상한이며 합계는 변하지 않습니다.",
         "title": "최근 30일",
         "scanning": "스캔 중",
         "updating": "갱신 중",

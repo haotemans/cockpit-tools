@@ -5375,6 +5375,7 @@
         "syncFailed": "Oturum kullanımı taranamadı: {{error}}"
       },
       "summary": {
+        "partialReasoning": "{{total}} turun {{covered}} tanesinde akıl yürütme kaydedildi. Akıl yürütme alt sınırı, çıktı üst sınırı gösterir. Toplam değişmez.",
         "title": "30 gün",
         "scanning": "Taranıyor",
         "updating": "Güncelleniyor",

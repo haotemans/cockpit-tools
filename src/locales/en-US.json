@@ -6342,6 +6342,7 @@
         "syncFailed": "Failed to scan session usage: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Reasoning recorded for {{covered}} of {{total}} turns. Reasoning is a lower bound and output an upper bound. The total is unchanged.",
         "title": "Last 30 days",
         "scanning": "Scanning",
         "updating": "Updating",

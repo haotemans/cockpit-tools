@@ -11,15 +11,16 @@ const SESSION_REWRITE_ROLLUP: crate::modules::usage_rollup::Rollup =
 
 fn ensure_rewrite_schema(conn: &Connection) -> Result<(), String> {
     conn.execute_batch("CREATE TABLE IF NOT EXISTS session_rewrite_state(file_path TEXT PRIMARY KEY,cursor INTEGER NOT NULL DEFAULT 0,phase INTEGER NOT NULL DEFAULT 0);
-        CREATE TABLE IF NOT EXISTS session_rewrite_events(request_id TEXT PRIMARY KEY,instance_id TEXT NOT NULL,instance_name TEXT NOT NULL,session_id TEXT NOT NULL,model TEXT NOT NULL,timestamp INTEGER NOT NULL,input_tokens INTEGER NOT NULL,cached_input_tokens INTEGER NOT NULL,output_tokens INTEGER NOT NULL,file_path TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS session_rewrite_events(request_id TEXT PRIMARY KEY,instance_id TEXT NOT NULL,instance_name TEXT NOT NULL,session_id TEXT NOT NULL,model TEXT NOT NULL,timestamp INTEGER NOT NULL,input_tokens INTEGER NOT NULL,cached_input_tokens INTEGER NOT NULL,output_tokens INTEGER NOT NULL,file_path TEXT NOT NULL,reasoning_output_tokens INTEGER);
         CREATE INDEX IF NOT EXISTS idx_rewrite_file ON session_rewrite_events(file_path);
         CREATE INDEX IF NOT EXISTS idx_rewrite_time ON session_rewrite_events(timestamp);").map_err(|e|e.to_string())?;
+    ensure_reasoning_column(conn, &SESSION_REWRITE_ROLLUP)?;
     SESSION_REWRITE_ROLLUP
         .ensure(conn)
         .map_err(|e| e.to_string())?;
     // This table is created empty and every insert is covered by its triggers.
     conn.execute(
-        "UPDATE session_rewrite_v1_state SET complete=1 WHERE id=1 AND complete=0",
+        "UPDATE session_rewrite_v1_state SET complete=1 WHERE id=1 AND complete=0 AND NOT EXISTS (SELECT 1 FROM session_rewrite_events)",
         [],
     )
     .map_err(|e| e.to_string())?;

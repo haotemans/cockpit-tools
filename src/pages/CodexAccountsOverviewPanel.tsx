@@ -18,7 +18,8 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Power, Copy, Check, Play, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown, BarChart3 } from "lucide-react";
+import { Plus, RefreshCw, Upload, Trash2, X, Globe, Power, Copy, Check, Play, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Tag, Eye, EyeOff, BookOpen, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { CodexSessionUsageSummary } from "../components/codex/CodexSessionUsagePanel";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -461,6 +462,9 @@ export function CodexAccountsOverviewPanel(
             </div>
           )}
 
+          {local && props.active && (
+            <CodexSessionUsageSummary overview onOpenDetail={props.onOpenSessionUsage} />
+          )}
           <AccountOverviewToolbar className="codex-overview-tools">
             <div className="toolbar-left">
               <div className="search-box">
@@ -667,17 +671,6 @@ export function CodexAccountsOverviewPanel(
               </button>
               <ResponsiveDisclosure>
                 {hasOverviewToolbar && secondaryActions}
-                {local && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary icon-only"
-                    onClick={props.onOpenSessionUsage}
-                    title={t("codex.sessionUsage.title")}
-                    aria-label={t("codex.sessionUsage.title")}
-                  >
-                    <BarChart3 size={14} aria-hidden="true" />
-                  </button>
-                )}
                 <button
                   className="btn btn-secondary icon-only"
                   onClick={togglePrivacyMode}

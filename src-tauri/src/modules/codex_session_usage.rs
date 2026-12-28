@@ -145,8 +145,7 @@ impl SyncCursorState {
         last_offset: i64,
         checkpoint: &ParserCheckpoint,
     ) -> Self {
-        let checkpoint_version_valid = checkpoint.version == PARSER_VERSION
-            || (checkpoint.version == 1 && checkpoint.parent != ParentResolution::Parent);
+        let checkpoint_version_valid = checkpoint.version == PARSER_VERSION;
         Self {
             last_modified,
             last_size,
@@ -173,6 +172,8 @@ pub struct CodexSessionUsageTotals {
     pub input_tokens: u64,
     pub cached_input_tokens: u64,
     pub output_tokens: u64,
+    pub reasoning_output_tokens: Option<u64>,
+    pub reasoning_request_count: u64,
     pub total_tokens: u64,
     pub request_count: u64,
     pub estimated_cost_usd: f64,
@@ -253,6 +254,7 @@ struct CumulativeTokens {
     input: u64,
     cached_input: u64,
     output: u64,
+    reasoning: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -260,6 +262,7 @@ struct DeltaTokens {
     input: u64,
     cached_input: u64,
     output: u64,
+    reasoning: Option<u64>,
 }
 
 impl DeltaTokens {
@@ -560,7 +563,8 @@ impl SessionUsageStore {
                 input_tokens INTEGER NOT NULL,
                 cached_input_tokens INTEGER NOT NULL,
                 output_tokens INTEGER NOT NULL,
-                file_path TEXT NOT NULL
+                file_path TEXT NOT NULL,
+                reasoning_output_tokens INTEGER
             );
             CREATE TABLE IF NOT EXISTS session_usage_meta (
                 key TEXT PRIMARY KEY,
@@ -577,6 +581,7 @@ impl SessionUsageStore {
             ",
         )
         .map_err(|error| format!("初始化会话用量库失败: {error}"))?;
+        ensure_reasoning_column(conn, &SESSION_USAGE_ROLLUP)?;
         SESSION_USAGE_ROLLUP
             .ensure(conn)
             .map_err(|e| e.to_string())?;
@@ -855,7 +860,7 @@ impl SessionUsageStore {
         let rollup_source = session_report_source(&conn, from, to);
         let source = if query.session_id.is_some() {
             format!(
-                "SELECT *, 1 AS request_count FROM ({})",
+                "SELECT *, 1 AS request_count, (reasoning_output_tokens IS NOT NULL) AS reasoning_known FROM ({})",
                 usage_detail_source()
             )
         } else {
@@ -1168,7 +1173,8 @@ fn collect_rollout_directory(
         }) {
             continue;
         }
-        let metadata = if kind.is_symlink() {
+        // On Windows directory enumeration can lag behind a still-open writer.
+        let metadata = if cfg!(windows) || kind.is_symlink() {
             fs::metadata(&path)
         } else {
             entry.metadata()
@@ -1275,9 +1281,7 @@ fn load_cursors(conn: &Connection) -> Result<HashMap<String, SyncCursorState>, S
     let rows = statement
         .query_map([], |row| {
             let version = row.get::<_, i64>(7)?;
-            let parent = row.get::<_, bool>(8)?;
-            let checkpoint_version_valid =
-                version == i64::from(PARSER_VERSION) || (version == 1 && !parent);
+            let checkpoint_version_valid = version == i64::from(PARSER_VERSION);
             Ok((
                 row.get::<_, String>(0)?,
                 SyncCursorState {
@@ -1451,7 +1455,7 @@ fn sync_instance_files(
             (checkpoint, checkpoint_exists)
         };
 
-        if file.size >= last_size.max(0) as u64
+        if file.size == last_size.max(0) as u64
             && file.modified <= last_modified
             && last_offset > 0
             && (checkpoint.as_ref().is_some_and(|c| c.complete)
@@ -1937,8 +1941,8 @@ fn flush_ready_commits_with_resource(
                 .prepare_cached(
                     "INSERT OR IGNORE INTO session_usage_events (
                         request_id, instance_id, instance_name, session_id, model,
-                        timestamp, input_tokens, cached_input_tokens, output_tokens, file_path
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                        timestamp, input_tokens, cached_input_tokens, output_tokens, file_path, reasoning_output_tokens
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 )
                 .map_err(|error| format!("准备会话用量写入失败: {error}"))?;
             for commit in ready_commits.iter() {
@@ -1959,6 +1963,7 @@ fn flush_ready_commits_with_resource(
                             event.delta.cached_input as i64,
                             event.delta.output as i64,
                             commit.file_path_str,
+                            event.delta.reasoning,
                         ])
                         .map_err(|error| format!("写入会话用量失败: {error}"))?;
                     if changed > 0 {
@@ -2133,7 +2138,7 @@ fn sync_single_file(
                 |r| r.get::<_, bool>(0),
             )
             .map_err(|e| e.to_string())?;
-    if file_size >= last_size.max(0) as u64
+    if file_size == last_size.max(0) as u64
         && file_modified <= last_modified
         && last_offset > 0
         && (checkpoint.as_ref().is_some_and(|c| c.complete) || (!compressed && !checkpoint_exists))
@@ -2389,8 +2394,8 @@ fn sync_single_file(
                 .prepare_cached(
                     "INSERT OR IGNORE INTO session_usage_events (
                         request_id, instance_id, instance_name, session_id, model,
-                        timestamp, input_tokens, cached_input_tokens, output_tokens, file_path
-                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                        timestamp, input_tokens, cached_input_tokens, output_tokens, file_path, reasoning_output_tokens
+                    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
                 )
                 .map_err(|error| format!("准备会话用量写入失败: {error}"))?;
             for (event, event_index) in &to_insert {
@@ -2407,6 +2412,7 @@ fn sync_single_file(
                         event.delta.cached_input as i64,
                         event.delta.output as i64,
                         file_path_str,
+                        event.delta.reasoning,
                     ])
                     .map_err(|error| format!("写入会话用量失败: {error}"))?;
                 if changed > 0 {
@@ -2715,6 +2721,7 @@ fn parse_codex_file_with_budget(
                         input: last.input,
                         cached_input: last.cached_input,
                         output: last.output,
+                        reasoning: last.reasoning,
                     }
                 } else if let Some(total) = total.as_ref() {
                     if matches!(parent, ParentResolution::Paginated | ParentResolution::LocalContinuation)
@@ -2738,6 +2745,7 @@ fn parse_codex_file_with_budget(
                 }
                 let delta = DeltaTokens {
                     cached_input: delta.cached_input.min(delta.input),
+                    reasoning: delta.reasoning.map(|n| n.min(delta.output)),
                     ..delta
                 };
                 let nonzero_index = if delta.is_zero() {
@@ -2857,11 +2865,16 @@ fn compute_delta(prev: &Option<CumulativeTokens>, current: &CumulativeTokens) ->
             input: current.input,
             cached_input: current.cached_input,
             output: current.output,
+            reasoning: current.reasoning,
         },
         Some(previous) => DeltaTokens {
             input: current.input.saturating_sub(previous.input),
             cached_input: current.cached_input.saturating_sub(previous.cached_input),
             output: current.output.saturating_sub(previous.output),
+            reasoning: current
+                .reasoning
+                .zip(previous.reasoning)
+                .map(|(n, prev)| n.saturating_sub(prev)),
         },
     }
 }
@@ -2870,6 +2883,7 @@ fn update_high_water(high_water: &mut CumulativeTokens, current: &CumulativeToke
     high_water.input = high_water.input.max(current.input);
     high_water.cached_input = high_water.cached_input.max(current.cached_input);
     high_water.output = high_water.output.max(current.output);
+    high_water.reasoning = high_water.reasoning.max(current.reasoning);
 }
 
 fn parse_cumulative_tokens(total_usage: &JsonValue) -> Option<CumulativeTokens> {
@@ -2897,6 +2911,9 @@ fn parse_cumulative_tokens(total_usage: &JsonValue) -> Option<CumulativeTokens> 
             .or_else(|| total_usage.get("cache_read_input_tokens"))
             .and_then(JsonValue::as_u64)
             .unwrap_or(0),
+        reasoning: total_usage
+            .get("reasoning_output_tokens")
+            .and_then(JsonValue::as_u64),
         output: total_usage
             .get("output_tokens")
             .and_then(JsonValue::as_u64)
@@ -3293,7 +3310,9 @@ fn query_report_aggregates(
             COALESCE(SUM(input_tokens), 0),
             COALESCE(SUM(cached_input_tokens), 0),
             COALESCE(SUM(output_tokens), 0),
-            COALESCE(SUM(request_count), 0)
+            COALESCE(SUM(request_count), 0),
+            COALESCE(SUM(reasoning_output_tokens), 0),
+            COALESCE(SUM(reasoning_known), 0)
          FROM session_usage_report {where_sql}
          GROUP BY day{hour_group}, instance_id, model{project_group}"
     );
@@ -3305,6 +3324,8 @@ fn query_report_aggregates(
         .map_err(|error| format!("查询会话用量分组失败: {error}"))?;
 
     let mut totals = CodexSessionUsageTotals::default();
+    let mut reasoning = 0_u64;
+    let mut known = 0_u64;
     let mut models: HashMap<String, BreakdownAccumulator> = HashMap::new();
     let mut instances: HashMap<String, BreakdownAccumulator> = HashMap::new();
     let mut projects: HashMap<String, BreakdownAccumulator> = HashMap::new();
@@ -3333,6 +3354,8 @@ fn query_report_aggregates(
             })()
             .map_err(|error| format!("解析会话用量分组失败: {error}"))?;
 
+        reasoning = reasoning.saturating_add(row.get::<_, u64>(11).map_err(|e| e.to_string())?);
+        known = known.saturating_add(row.get::<_, u64>(12).map_err(|e| e.to_string())?);
         totals.input_tokens = totals.input_tokens.saturating_add(input);
         totals.cached_input_tokens = totals.cached_input_tokens.saturating_add(cached);
         totals.output_tokens = totals.output_tokens.saturating_add(output);
@@ -3374,6 +3397,8 @@ fn query_report_aggregates(
         }
     }
 
+    totals.reasoning_request_count = known;
+    totals.reasoning_output_tokens = (known > 0 || totals.request_count == 0).then_some(reasoning);
     Ok(UsageGroups {
         totals,
         models,

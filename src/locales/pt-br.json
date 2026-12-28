@@ -5375,6 +5375,7 @@
         "syncFailed": "Falha ao escanear o uso das sessões: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Raciocínio registrado em {{covered}} de {{total}} turnos. O raciocínio indica um mínimo e a saída um máximo. O total não muda.",
         "title": "30 dias",
         "scanning": "Varredura…",
         "updating": "Atualiz…",

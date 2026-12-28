@@ -54,6 +54,7 @@ function sessionUsageHarness(invoke: (
       },
       'react-i18next': { useTranslation: () => ({ t, i18n: { language: 'en' } }) },
       '@tauri-apps/plugin-dialog': { confirm: async () => true },
+      '../usage/LocalTokenSummary': { LocalTokenSummary: 'local-token-summary' },
       '../SingleSelectDropdown': { SingleSelectDropdown: 'usage-filter' },
       '../../services/codexInstanceService': service.exports,
       '../../services/codexService': {},
@@ -380,6 +381,7 @@ test('official lifetime usage follows the chosen OAuth account and distinguishes
     },
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
     '@tauri-apps/plugin-dialog': {},
+    '../usage/LocalTokenSummary': {},
     '../SingleSelectDropdown': { SingleSelectDropdown: 'account-picker' },
     '../../services/codexInstanceService': {},
     '../../services/codexService': { getCodexProfileLifetimeTokens: async (accountId: string) => {
@@ -552,4 +554,40 @@ test('request pages wait while skipped and avoid duplicate fetches when revision
   await settlePromises();
   assert.equal(fetches, 1);
   panel.unmount();
+});
+
+test('Codex overview separates cached and reasoning tokens, refreshes and opens session details', async t => {
+  const report = usageReport(3);
+  Object.assign(report.totals, {
+    inputTokens: 100, cachedInputTokens: 70, outputTokens: 40, reasoningOutputTokens: 15, reasoningRequestCount: 3, totalTokens: 140,
+  });
+  let scans = 0;
+  const panel = sessionUsageHarness(async command => {
+    if (command.includes('sync')) {
+      scans++;
+      return { report };
+    }
+    return report;
+  })();
+  t.after(panel.unmount);
+  const onOpenDetail = t.mock.fn();
+  panel.render(() => panel.exports.CodexSessionUsageSummary({ overview: true, onOpenDetail }));
+  await settlePromises();
+  const props = panel.flush().props;
+  assert.equal(props.range, 'all');
+  assert.equal(props.metrics.map((m: { value: string }) => m.value).join('|'), '30|15|25|70|70.0%|140|3');
+  props.onOpenDetail();
+  assert.equal(onOpenDetail.mock.callCount(), 1);
+  report.totals.reasoningRequestCount = 2;
+  panel.render(() => panel.exports.CodexSessionUsageSummary({ overview: true, onOpenDetail }));
+  assert.equal(panel.flush().props.metrics[1].value, '≥15');
+  assert.equal(panel.flush().props.metrics[2].value, '≤25');
+  report.totals.reasoningOutputTokens = null;
+  report.totals.reasoningRequestCount = 0;
+  props.onRefresh();
+  panel.flush();
+  await settlePromises();
+  assert.equal(scans, 2);
+  assert.equal(panel.flush().props.metrics[1].value, '—');
+  assert.equal(panel.flush().props.metrics[2].value, '≤40');
 });

@@ -6,6 +6,11 @@ import { deferred, loadHookModule, settlePromises } from '../../../tests/helpers
 const totals = (totalTokens: number) => ({ summary: { kpi: { exact: { totalTokens } } } });
 const translate = (key: string, fallback?: string) => fallback ?? key;
 
+const summaryView = loadHookModule(new URL('../usage/LocalTokenSummary.tsx', import.meta.url), {
+  'react-i18next': { useTranslation: () => ({ t: translate }) },
+  '../SingleSelectFilterDropdown': { SingleSelectFilterDropdown: () => null },
+}).exports;
+
 test('changing the usage range during a refresh clears stale totals and releases the refresh button', async (context) => {
   const oldRefresh = deferred<ReturnType<typeof totals>>();
   const nextQuery = deferred<ReturnType<typeof totals>>();
@@ -13,7 +18,7 @@ test('changing the usage range during a refresh clears stale totals and releases
   let range = '30d';
   const hook = loadHookModule(new URL('./AntigravityTokenUsageSummary.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: translate, i18n: { language: 'en' } }) },
-    '../SingleSelectFilterDropdown': { SingleSelectFilterDropdown: () => null },
+    '../usage/LocalTokenSummary': summaryView,
     '../../services/antigravityTokenUsageService': {
       useAntigravityUsageRange: () => [range, (next: string) => { range = next; }],
       peekCachedAntigravitySummaryByPreset: () => null,
@@ -55,7 +60,7 @@ test('a superseded startup query cannot trigger a refresh for its old range', as
   let range = '30d';
   const hook = loadHookModule(new URL('./AntigravityTokenUsageSummary.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: translate, i18n: { language: 'en' } }) },
-    '../SingleSelectFilterDropdown': { SingleSelectFilterDropdown: () => null },
+    '../usage/LocalTokenSummary': summaryView,
     '../../services/antigravityTokenUsageService': {
       useAntigravityUsageRange: () => [range],
       peekCachedAntigravitySummaryByPreset: () => null,
@@ -90,7 +95,7 @@ test('the cold account card paints its saved KPI before the background scan comp
   let syncs = 0;
   const hook = loadHookModule(new URL('./AntigravityTokenUsageSummary.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t: translate, i18n: { language: 'en' } }) },
-    '../SingleSelectFilterDropdown': { SingleSelectFilterDropdown: () => null },
+    '../usage/LocalTokenSummary': summaryView,
     '../../services/antigravityTokenUsageService': {
       useAntigravityUsageRange: () => ['30d'],
       peekCachedAntigravitySummaryByPreset: () => null,
@@ -118,7 +123,7 @@ test('a failed cold refresh leaves the saved figures visible and reports the fai
       t: (key: string, vars?: { error: string }) => vars?.error ? String(vars.error) : key,
       i18n: { language: 'en' },
     }) },
-    '../SingleSelectFilterDropdown': { SingleSelectFilterDropdown: () => null },
+    '../usage/LocalTokenSummary': summaryView,
     '../../services/antigravityTokenUsageService': {
       useAntigravityUsageRange: () => ['today'],
       peekCachedAntigravitySummaryByPreset: () => null,

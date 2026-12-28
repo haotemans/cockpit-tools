@@ -5375,6 +5375,7 @@
         "syncFailed": "Échec de l’analyse de l’usage : {{error}}"
       },
       "summary": {
+        "partialReasoning": "Raisonnement enregistré pour {{covered}} tours sur {{total}}. Le raisonnement indique un minimum et la sortie un maximum. Le total reste inchangé.",
         "title": "30 jours",
         "scanning": "Analyse…",
         "updating": "Maj…",

@@ -9,10 +9,10 @@ fn make_store() -> (tempfile::TempDir, SessionUsageStore, Connection) {
     conn.execute_batch("INSERT INTO session_log_sync VALUES('a','instance',1,1,1),('b','instance',1,1,1);
         INSERT INTO session_usage_projects VALUES('a','s1','project-a','/tmp/a','A'),('b','s2','project-b','/tmp/b','B');
         INSERT INTO session_usage_events VALUES
-        ('r1','instance','Instance','s1','alpha',119,100,10,20,'a'),
-        ('r2','instance','Instance','s1','alpha',120,10,3,10,'a'),
-        ('r3','instance','Instance','s2','beta',123,3,1,1,'b'),
-        ('r4','instance','Instance','s2','beta',180,1000,10,100,'b');
+        ('r1','instance','Instance','s1','alpha',119,100,10,20,'a',5),
+        ('r2','instance','Instance','s1','alpha',120,10,3,10,'a',4),
+        ('r3','instance','Instance','s2','beta',123,3,1,1,'b',1),
+        ('r4','instance','Instance','s2','beta',180,1000,10,100,'b',8);
         UPDATE session_usage_v1_state SET complete=1;
         INSERT OR REPLACE INTO session_usage_meta VALUES('usage_project_v1_complete','1');").unwrap();
     (temp, store, conn)
@@ -37,6 +37,7 @@ fn session_report_range_exact_endpoints_projects_and_active_rewrite() {
         ),
         (2, 24, 4)
     );
+    assert_eq!(report.totals.reasoning_output_tokens, Some(5));
     assert_eq!(report.by_project.len(), 2);
     query.project_key = Some("project-b".into());
     let filtered = store.query_for_instances(&query, vec![]).unwrap();
@@ -130,7 +131,7 @@ fn session_checkpoint_batches_resume_and_do_not_replace_newer_fields() {
     let _sync = sync_lock().lock().unwrap_or_else(|e| e.into_inner());
     let (_dir, _store, conn) = make_store();
     let old = ParserCheckpoint {
-        version: 1,
+        version: PARSER_VERSION,
         complete: true,
         byte_offset: 1,
         ..Default::default()
@@ -214,7 +215,7 @@ fn rebuild_keeps_previous_report_until_every_source_is_readable() {
         sessions.join("rollout-2026-01-01T00-00-00-0195a10e-1b23-7c45-8d67-89ab0123cdef.jsonl");
     std::fs::write(&file, concat!(
         r#"{"timestamp":"2026-01-01T00:00:00Z","type":"session_meta","payload":{"id":"0195a10e-1b23-7c45-8d67-89ab0123cdef","cwd":"/tmp/project"}}"#, "\n",
-        r#"{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":11,"output_tokens":3,"cached_input_tokens":0,"total_tokens":14},"total_token_usage":{"input_tokens":11,"output_tokens":3,"total_tokens":14}}}}"#, "\n"
+        r#"{"timestamp":"2026-01-01T00:00:00Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":11,"output_tokens":3,"reasoning_output_tokens":2,"cached_input_tokens":0,"total_tokens":14},"total_token_usage":{"input_tokens":11,"output_tokens":3,"total_tokens":14}}}}"#, "\n"
     )).unwrap();
     conn.execute_batch("BEGIN IMMEDIATE").unwrap();
     assert!(store.sync(true, &instances).is_err());
@@ -229,6 +230,14 @@ fn rebuild_keeps_previous_report_until_every_source_is_readable() {
     std::fs::remove_file(archive).unwrap();
     store.sync(true, &instances).unwrap();
     assert_eq!(totals(), (1, 14));
+    assert_eq!(
+        store
+            .query_for_instances(&Default::default(), vec![])
+            .unwrap()
+            .totals
+            .reasoning_output_tokens,
+        Some(2)
+    );
     assert_eq!(store.sync(false, &instances).unwrap().imported, 0);
     let valid = std::fs::read_to_string(&file).unwrap();
     std::fs::write(&file, format!("{valid}{{\"timestamp\":")).unwrap();
@@ -305,4 +314,59 @@ fn missing_ancestor_keeps_new_continuation_usage_without_recounting_history() {
     assert_eq!(totals(), (2, 40));
     store.sync(true, &instances).unwrap();
     assert_eq!(totals(), (2, 40));
+}
+
+#[test]
+fn reasoning_migration_preserves_old_totals_and_handles_cumulative_deltas() {
+    let _sync = sync_lock().lock().unwrap_or_else(|e| e.into_inner());
+    let conn = Connection::open_in_memory().unwrap();
+    conn.execute_batch(
+        "CREATE TABLE session_usage_events(
+         request_id TEXT PRIMARY KEY,instance_id TEXT,instance_name TEXT,session_id TEXT,
+         model TEXT,timestamp INTEGER,input_tokens INTEGER,cached_input_tokens INTEGER,
+         output_tokens INTEGER,file_path TEXT);
+         INSERT INTO session_usage_events VALUES('r','i','I','s','alpha',120,40,20,10,'a');",
+    )
+    .unwrap();
+    let old = crate::modules::usage_rollup::Rollup {
+        metrics: &SESSION_USAGE_ROLLUP.metrics[..3],
+        ..SESSION_USAGE_ROLLUP
+    };
+    old.ensure(&conn).unwrap();
+    while !old.batch(&conn).unwrap() {}
+    SessionUsageStore::initialize_schema(&conn).unwrap();
+    SessionUsageStore::initialize_schema(&conn).unwrap();
+    conn.execute_batch(&format!(
+        "CREATE TEMP VIEW session_usage_report AS {}",
+        session_report_source(&conn, 0, 300)
+    ))
+    .unwrap();
+    let totals = || {
+        query_report_aggregates(&conn, "", &[], false, false)
+            .unwrap()
+            .totals
+    };
+    assert_eq!(totals().total_tokens, 50);
+    assert_eq!(totals().reasoning_output_tokens, None);
+    conn.execute(
+        "UPDATE session_usage_events SET reasoning_output_tokens=6",
+        [],
+    )
+    .unwrap();
+    assert_eq!(totals().reasoning_output_tokens, Some(6));
+    assert_eq!(totals().total_tokens, 50);
+    conn.execute_batch("INSERT INTO session_usage_events VALUES('r2','i','I','s','alpha',121,5,0,2,'b',NULL)").unwrap();
+    assert_eq!(totals().reasoning_request_count, 1);
+    assert_eq!(totals().request_count, 2);
+    assert_eq!(totals().reasoning_output_tokens, Some(6));
+    assert_eq!(totals().total_tokens, 57);
+    let prior = parse_cumulative_tokens(
+        &serde_json::json!({"output_tokens":10,"reasoning_output_tokens":6}),
+    );
+    let current = parse_cumulative_tokens(
+        &serde_json::json!({"output_tokens":17,"reasoning_output_tokens":9}),
+    )
+    .unwrap();
+    let delta = compute_delta(&prior, &current);
+    assert_eq!((delta.output, delta.reasoning), (7, Some(3)));
 }

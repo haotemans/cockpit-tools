@@ -5375,6 +5375,7 @@
         "syncFailed": "Không quét được mức dùng phiên: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Đã ghi nhận suy luận cho {{covered}} trong {{total}} lượt. Suy luận là cận dưới và đầu ra là cận trên. Tổng không đổi.",
         "title": "30 ngày",
         "scanning": "Đang quét",
         "updating": "Đang cập nhật",

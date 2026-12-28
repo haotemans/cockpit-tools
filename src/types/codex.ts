@@ -540,6 +540,8 @@ export interface CodexSessionTokenStats {
 }
 
 export interface CodexSessionUsageTotals {
+  reasoningOutputTokens?: number | null;
+  reasoningRequestCount?: number;
   inputTokens: number;
   cachedInputTokens: number;
   outputTokens: number;

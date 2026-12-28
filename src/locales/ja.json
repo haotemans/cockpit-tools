@@ -5375,6 +5375,7 @@
         "syncFailed": "セッション使用量のスキャンに失敗：{{error}}"
       },
       "summary": {
+        "partialReasoning": "全{{total}}ターン中{{covered}}ターンに思考の記録があります。思考は下限、出力は上限を示し、合計は変わりません。",
         "title": "直近30日",
         "scanning": "スキャン中",
         "updating": "同期中",

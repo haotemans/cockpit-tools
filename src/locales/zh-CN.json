@@ -6342,6 +6342,7 @@
         "syncFailed": "扫描会话用量失败：{{error}}"
       },
       "summary": {
+        "partialReasoning": "仅 {{covered}} / {{total}} 轮记录了思考用量。思考为已知下限，输出为上限，合计不受影响。",
         "title": "近 30 天",
         "scanning": "扫描中",
         "updating": "更新中",

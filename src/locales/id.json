@@ -5555,6 +5555,7 @@
         "syncFailed": "Gagal memindai pemakaian sesi: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Penalaran tercatat untuk {{covered}} dari {{total}} giliran. Penalaran menunjukkan batas bawah dan keluaran batas atas. Total tidak berubah.",
         "title": "30 hari",
         "scanning": "Memindai",
         "updating": "Memperbarui",

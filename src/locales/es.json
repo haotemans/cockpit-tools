@@ -5375,6 +5375,7 @@
         "syncFailed": "Error al escanear el uso de sesión: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Razonamiento registrado en {{covered}} de {{total}} turnos. El razonamiento indica un mínimo y la salida un máximo. El total no cambia.",
         "title": "30 días",
         "scanning": "Escaneo…",
         "updating": "Actualiz…",

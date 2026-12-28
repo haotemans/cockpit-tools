@@ -670,13 +670,16 @@ test('SSH hides the local service bar and unavailable Antigravity routes without
   try {
     env.activeEnvironmentId = 'ssh-fixture';
     assert.doesNotMatch(agHeader(), /data-workspace-tab="(instances|wakeup|verification|antigravity-usage|antigravity-forecast)"/);
-    assert.doesNotMatch(codexPage(), /class="codex-shelf"/);
+    assert.doesNotMatch(codexPage(), /codex-shelf|ag-token-summary-container/);
     env.activeEnvironmentId = environment.LOCAL_ENVIRONMENT_ID;
     const header = agHeader();
     assert.match(header, /data-workspace-tab="instances"/);
     assert.match(header, /data-workspace-tab="verification".*data-workspace-tab="antigravity-forecast"/);
     assert.doesNotMatch(header, /installed-version-badge/);
-    assert.match(codexPage(), /class="codex-shelf"/);
+    const localPage = codexPage();
+    assert.match(localPage, /class="codex-shelf"/);
+    assert.match(localPage, /ag-token-summary-container.*codex-overview-tools/);
+    assert.equal((localPage.match(/class="ag-token-summary__metric(?: is-total)?"/g) ?? []).length, 7);
   } finally {
     env.activeEnvironmentId = oldEnv;
   }

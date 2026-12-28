@@ -5507,6 +5507,7 @@
         "syncFailed": "掃描會話用量失敗：{{error}}"
       },
       "summary": {
+        "partialReasoning": "僅 {{covered}} / {{total}} 輪記錄了思考用量。思考為已知下限，輸出為上限，合計不受影響。",
         "title": "近 30 天",
         "scanning": "掃描中",
         "updating": "更新中",

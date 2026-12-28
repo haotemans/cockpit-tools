@@ -1,3 +1,4 @@
+import { LocalTokenSummary } from '../usage/LocalTokenSummary';
 import { buildCodexSessionUsageQuery as buildUsageQuery } from '../../utils/codexSessionUsageQuery';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,6 +59,7 @@ function useSessionUsageCalendar(range: CodexSessionUsageRange) {
   const visible = useSyncExternalStore(
     subscribeMainWindowContentVisibility,
     isMainWindowContentVisible,
+    () => false,
   );
   const [day, setDay] = useState(localDayStart);
   const today = localDayStart();
@@ -265,13 +267,15 @@ function UsageBreakdownTable({
 }
 
 export function CodexSessionUsageSummary({
-  onOpenDetail,
+  onOpenDetail, overview = false,
 }: {
+  overview?: boolean;
   onOpenDetail: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage || i18n.language || 'zh-CN';
   const [snapshot, setSnapshot] = useState<UsageSnapshot | null>(null);
+  const [refresh, setRefresh] = useState(0);
   const [loadState, setLoadState] = useState<SessionUsageSummaryLoadState>('scanning');
   const range = normalizeCodexSessionUsageRange(useDurableUiSetting(CODEX_SESSION_USAGE_RANGE_STORAGE_KEY));
   const { day } = useSessionUsageCalendar(range);
@@ -306,18 +310,69 @@ export function CodexSessionUsageSummary({
       } catch {
         if (cancelled) return;
         // 列表页只展示已有汇总，扫描失败不挡会话列表。
-        setLoadState(trusted ? 'ready' : 'failed');
+        setLoadState('failed');
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [query]);
+  }, [query, refresh]);
 
   const report = snapshot?.scope === query ? snapshot.report : null;
   const trusted = hasTrustedSessionUsageCache(report);
   const status = resolveSessionUsageSummaryStatus(loadState, trusted);
   const totals = report?.totals;
+  if (overview) {
+    const input = totals?.inputTokens ?? 0;
+    const cached = Math.min(input, totals?.cachedInputTokens ?? 0);
+    const output = totals?.outputTokens ?? 0;
+    const thinking = totals?.reasoningOutputTokens == null
+      ? null : Math.min(output, totals.reasoningOutputTokens);
+    const metric = (key: string, label: string, count: number | null) => ({
+      key, label,
+      value: !trusted || count == null ? SESSION_USAGE_SUMMARY_PENDING
+        : key === 'turns' ? formatSessionUsageCount(count)
+        : formatSessionUsageTokensShort(count, lang, key === 'total' ? 2 : 1),
+      exactTitle: trusted && count != null ? formatSessionUsageCount(count) : undefined,
+      className: key === 'total' ? 'is-total' : '',
+    });
+    // Codex input includes cached reads and output includes reasoning.
+    // Older logs may only have the combined output; never infer a zero split.
+    const metrics = [
+      metric('input', t('antigravityTokenUsage.summary.input'), input - cached),
+      metric('thinking', t('antigravityTokenUsage.summary.thinking'), thinking),
+      metric('output', t('antigravityTokenUsage.summary.output'), output - (thinking ?? 0)),
+      metric('cache', t('antigravityTokenUsage.summary.cache'), cached),
+      {
+        key: 'cache-hit-rate', label: t('antigravityTokenUsage.activity.cacheHit'),
+        value: trusted && input ? ((cached / input) * 100).toFixed(1) + '%' : SESSION_USAGE_SUMMARY_PENDING,
+        exactTitle: trusted ? formatSessionUsageCount(cached) + ' / ' + formatSessionUsageCount(input) : undefined,
+        className: '',
+      },
+      metric('total', t('antigravityTokenUsage.summary.total'), totals?.totalTokens ?? 0),
+      metric('turns', t('antigravityTokenUsage.summary.turns'), totals?.requestCount ?? 0),
+    ];
+    const covered = totals?.reasoningRequestCount ?? 0;
+    if (trusted && totals && covered < totals.requestCount) {
+      const hint = t('codex.sessionUsage.summary.partialReasoning', {
+        covered: formatSessionUsageCount(covered), total: formatSessionUsageCount(totals.requestCount),
+      });
+      // The known split is a lower bound on thinking and an upper bound on visible output.
+      if (thinking != null) metrics[1].value = '≥' + metrics[1].value;
+      metrics[2].value = '≤' + metrics[2].value;
+      metrics[1].exactTitle = metrics[2].exactTitle = hint;
+    }
+    return (
+      <LocalTokenSummary
+        range={range}
+        setRange={next => previewDurableUiSetting(CODEX_SESSION_USAGE_RANGE_STORAGE_KEY, next)}
+        metrics={metrics} ready={trusted} initialLoaded={trusted || loadState === 'failed' || loadState === 'ready'}
+        syncing={loadState === 'scanning' || loadState === 'updating'}
+        failureHint={loadState === 'failed' ? t('common.failed') : undefined}
+        onRefresh={() => setRefresh(previous => previous + 1)} onOpenDetail={onOpenDetail}
+      />
+    );
+  }
   const referenceCost = getCompleteSessionUsageCost(report);
   const metrics = [
     [

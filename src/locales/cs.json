@@ -5375,6 +5375,7 @@
         "syncFailed": "Skenování spotřeby relací selhalo: {{error}}"
       },
       "summary": {
+        "partialReasoning": "Uvažování zaznamenáno v {{covered}} z {{total}} kol. Uvažování je dolní mez a výstup horní mez. Součet se nemění.",
         "title": "30 dní",
         "scanning": "Sken…",
         "updating": "Aktual…",
