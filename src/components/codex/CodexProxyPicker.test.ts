@@ -15,7 +15,7 @@ import * as pickerModel from '../../utils/codexProxyPickerModel';
 import * as previewUtils from '../../utils/codexProxyPreview';
 import type { ProxyCatalogGroup, ProxyCatalogSource } from '../../services/codexProxyCatalogService';
 import type { CodexProxyRuntimeStatus } from '../../services/codexAccountProxyService';
-import en from '../../locales/en-US.json';
+import zh from '../../locales/zh-CN.json';
 
 const group = (id: string, name: string, kind: string, members: string[]): ProxyCatalogGroup => ({ id, name, kind, members, supported: true, error: null });
 const source: ProxyCatalogSource = {
@@ -30,7 +30,7 @@ const latency = { results: {}, running: false, total: 0, completed: 0, errorKey:
 
 async function markup(data: ProxyCatalogSource, itemId: string, selectedGroupId: string, selections: Record<string, string> = {}, extra: Partial<Parameters<typeof CodexProxyPicker>[0]> = {}) {
   const i18n = createInstance();
-  await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+  await i18n.init({ lng: 'zh-CN', fallbackLng: false, resources: { 'zh-CN': { translation: zh } } });
   return renderToStaticMarkup(createElement(I18nextProvider, { i18n }, createElement(CodexProxyPicker, {
     source: data, itemId, selectedGroupId, selections, busy: false, latency, choose: () => {}, chooseMember: () => {}, ...extra,
   })));
@@ -65,9 +65,9 @@ test('selecting an automatic member renders its name, policy and parent without 
   const html = await markup(source, 'region', 'region', { region: 'Automatic' });
   assert.match(html, /<span>US group<\/span>/);
   assert.match(html, /<span>Automatic<\/span>/);
-  assert.match(html, /Lowest latency/);
-  assert.match(html, /Use the whole group without pinning a node/);
-  assert.doesNotMatch(html, /No specific node|role="alert"/);
+  assert.match(html, /自动测速/);
+  assert.match(html, /使用整个(?:自动组|分组)，无需指定节点/);
+  assert.doesNotMatch(html, /不指定节点|role="alert"/);
   assert.deepEqual(selectionUtils.defaultProxySelections(source, 'region', { region: 'Automatic' }), { region: 'Automatic' });
 });
 
@@ -76,44 +76,44 @@ test('a directly selected child policy retains the parent group and child name a
   const html = await markup(data, 'auto', 'region');
   assert.match(html, /<span>US group<\/span>/);
   assert.match(html, /<span>Automatic<\/span>/);
-  assert.match(html, /Lowest latency/);
-  assert.doesNotMatch(html, /<span>Group policy<\/span>/);
+  assert.match(html, /自动测速/);
+  assert.doesNotMatch(html, /<span>按组策略<\/span>/);
   assert.deepEqual(selectionUtils.defaultProxySelections(data, 'auto'), {});
 });
 
 test('an unavailable group displays a sanitized inline reason; choosing a valid node clears it', async () => {
   const invalid = await markup(source, 'unsupported', 'unsupported');
   assert.match(invalid, /role="alert"/);
-  assert.match(invalid, /Group members failed validation\. Check the individual reasons/);
+  assert.match(invalid, /分组成员未通过校验，请查看具体原因/);
   const detailedSource = { ...source, groups: [{ ...source.groups[2], error: 'SUBSCRIPTION_GROUP_MEMBER_MISSING',
     issues: [{ name: 'Missing', error: 'SUBSCRIPTION_GROUP_MEMBER_MISSING' }],
   }] };
   const detailed = await markup(detailedSource, 'unsupported', 'unsupported');
-  assert.match(detailed, /Group member issues/);
+  assert.match(detailed, /分组成员问题/);
   assert.match(detailed, /<strong>Missing<\/strong>/);
-  assert.match(detailed, /This member was not found in the subscription/);
-  assert.doesNotMatch(detailed, /form a cycle|Group members failed validation/);
+  assert.match(detailed, /订阅中未找到此成员/);
+  assert.doesNotMatch(detailed, /循环引用|分组成员未通过校验/);
   const unsafe = { ...source, groups: [{ ...source.groups[2], error: 'https://private.invalid/?token=secret' }] };
   const sanitized = await markup(unsafe, 'unsupported', 'unsupported');
   assert.doesNotMatch(sanitized, /private\.invalid|token=secret/);
-  assert.match(sanitized, /This configuration is unavailable/);
+  assert.match(sanitized, /当前无法使用此配置/);
   const valid = await markup(source, 'us', 'region');
   assert.doesNotMatch(valid, /role="alert"/);
-  assert.doesNotMatch(valid, /Use the whole group without pinning a node/);
+  assert.doesNotMatch(valid, /使用整个(?:自动组|分组)，无需指定节点/);
 });
 
 test('an explicit blocking member keeps its explanation visible after the menu closes and clears on a node choice', async () => {
   for (const member of ['REJECT', 'REJECT-DROP']) {
     const html = await markup(source, 'region', 'region', { region: member });
     assert.match(html, /role="status"/);
-    assert.match(html, /This member blocks requests without falling back to a direct connection/);
+    assert.match(html, /此成员会阻断请求，不会回退到直连/);
     assert.doesNotMatch(html, /role="alert"/);
     assert.deepEqual(selectionUtils.defaultProxySelections(source, 'region', { region: member }), { region: member });
   }
   const valid = await markup(source, 'region', 'region', { region: 'US node' });
-  assert.doesNotMatch(valid, /This member blocks requests/);
+  assert.doesNotMatch(valid, /此成员会阻断请求/);
   const automatic = await markup(source, 'region', 'region', { region: 'Automatic' });
-  assert.doesNotMatch(automatic, /This member blocks requests/, 'a blocking candidate in an automatic group is not an explicit block');
+  assert.doesNotMatch(automatic, /此成员会阻断请求/, 'a blocking candidate in an automatic group is not an explicit block');
   const bypass = await markup(source, 'region', 'region', { region: 'PASS-RULE' });
   assert.match(bypass, /role="alert"/);
   assert.equal(selectionUtils.defaultProxySelections(source, 'region', { region: 'PASS-RULE' }), null);
@@ -246,7 +246,7 @@ test('manual group check buttons use the same subtree boundary and can force a f
 
 test('latency views retain node results and cancellation without aggregate progress counts', async () => {
   const i18n = createInstance();
-  await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+  await i18n.init({ lng: 'zh-CN', fallbackLng: false, resources: { 'zh-CN': { translation: zh } } });
   for (const running of [true, false]) {
     const currentLatency = { ...latency, running, completed: 6, total: 55,
       results: { us: { status: 'success' as const, value: { latencyMs: 42, checkedAt: Date.now() } } },
@@ -255,9 +255,9 @@ test('latency views retain node results and cancellation without aggregate progr
     const nodes = createElement(CodexProxyResourceNodes, { source, itemId: 'us', busy: false, latency: currentLatency, onChoose: () => {} });
     for (const view of [picker, nodes]) {
       const html = renderToStaticMarkup(createElement(I18nextProvider, { i18n }, view));
-      assert.doesNotMatch(html, /Testing|6\s*\/\s*55/);
+      assert.doesNotMatch(html, /检测中|测速中|6\s*\/\s*55/);
       assert.match(html, /42 ms/);
-      assert.equal(html.includes('Cancel check'), running);
+      assert.equal(html.includes(zh.codex.proxy.cancelCheck), running);
     }
   }
   const h = latencyPickerHarness();
@@ -290,7 +290,7 @@ test('a child policy with declared certificate exceptions can be selected and te
   assert.deepEqual(issue.props.target.insecureNodeIds, []);
   assert.deepEqual(h.measured, [{ ids: ['tls'], onlyStale: true, groupId: 'auto' }], 'the declared node options are immediately testable');
   const html = await markup(pendingSource, 'region', 'region', h.props.selections, { onCatalogChange: h.props.onCatalogChange });
-  assert.doesNotMatch(html, /Certificate permission needed|Allow selected options/);
+  assert.doesNotMatch(html, /需要允许证书选项|允许这些选项/);
   assert.equal(catalogChanges, 0);
   assert.equal(JSON.stringify(pendingSource), before, 'selection never mutates source definitions');
   h.unmount();
@@ -312,7 +312,7 @@ const measuredLatency = { ...latency, results: {
 
 test('the current node and delay come from the matching live engine rather than the fastest measured candidate', async () => {
   const html = await markup(runtimeSource, 'auto', 'auto', {}, { runtimeStatus, latency: measuredLatency });
-  assert.match(html, />Current node<\/span>/);
+  assert.match(html, />当前节点<\/span>/);
   assert.match(html, /<strong title="Actual engine node">Actual engine node<\/strong>/);
   assert.match(html, /700 ms/);
   assert.match(html, />UDP<\/span>/);
@@ -326,9 +326,9 @@ test('unmatched or stopped runtimes show the policy draft without inventing a cu
     { ...runtimeStatus, account: 'stopped' as const },
   ]) {
     const html = await markup(runtimeSource, 'auto', 'auto', {}, { runtimeStatus: runtime, latency: measuredLatency });
-    assert.match(html, />Selection<\/span>/);
+    assert.match(html, />当前选择<\/span>/);
     assert.match(html, /<strong title="Automatic">Automatic<\/strong>/);
-    assert.match(html, /The current node appears when this group is running/);
-    assert.doesNotMatch(html, />Current node<\/span>|Fastest measured node|Actual engine node|700 ms|>1 ms<|>17 ms</);
+    assert.match(html, /运行后显示当前节点/);
+    assert.doesNotMatch(html, />当前节点<\/span>|Fastest measured node|Actual engine node|700 ms|>1 ms<|>17 ms</);
   }
 });

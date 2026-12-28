@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createInstance } from 'i18next';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
-import english from '../locales/en-US.json';
+import zh from '../locales/zh-CN.json';
 import { getDisplayGroups } from '../services/groupService';
 import type { Account, ModelQuota, QuotaData } from '../types/account';
 import { buildAntigravityCompactQuotas } from './antigravityCompactQuota';
@@ -73,7 +73,7 @@ test('compact quota text distinguishes empty, hidden, exhausted, blocked and cac
   const { byAccount } = buildAntigravityCompactQuotas([
     account('paid', models), account('cached', models, { quota_summary_stale: true }), account('empty', []),
   ], await getDisplayGroups());
-  const t = await createInstance().init({ lng: 'en', resources: { en: { translation: english } } });
+  const t = await createInstance().init({ lng: 'zh-CN', fallbackLng: false, resources: { 'zh-CN': { translation: zh } } });
   const { exports } = loadHookModule(new URL('../components/antigravity/AntigravityCompactQuotas.tsx', import.meta.url), {
     '../../styles/CompactView.module.css': { default: {} },
   });
@@ -82,13 +82,13 @@ test('compact quota text distinguishes empty, hidden, exhausted, blocked and cac
     return renderToStaticMarkup(createElement(exports.AntigravityCompactQuotas, { groups, items: byAccount.get(accountId), t }));
   }
   const paid = render('paid', ['family:Gemini', 'claude_45']);
-  assert.match(paid, /Gemini \(Weekly\)<\/span>41% left.*Claude \(5h\)<\/span>—.*Claude \(Weekly\)<\/span>0% left/);
-  assert.match(paid, /Weekly limit reached/);
+  assert.match(paid, /Gemini \(Weekly\)<\/span>剩余 41%.*Claude \(5h\)<\/span>—.*Claude \(Weekly\)<\/span>剩余 0%/);
+  assert.match(paid, /周额度已用尽/);
   assert.doesNotMatch(paid, /63%|Gemini \(5h\)/);
-  assert.doesNotMatch(render('paid', ['family:Gemini']), /Claude|0% left/);
-  assert.doesNotMatch(render('paid', []), /%|No quota data/);
-  assert.match(render('empty', []), />No quota data</);
+  assert.doesNotMatch(render('paid', ['family:Gemini']), /Claude|剩余 0%/);
+  assert.doesNotMatch(render('paid', []), /%|暂无配额数据/);
+  assert.match(render('empty', []), />暂无配额数据</);
   const cached = render('cached', ['claude_45']);
-  assert.match(cached, /63% left/);
-  assert.match(cached, /showing the last successful data/);
+  assert.match(cached, /剩余 63%/);
+  assert.match(cached, /上次成功数据/);
 });

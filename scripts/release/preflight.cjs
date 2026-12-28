@@ -49,7 +49,7 @@ const steps = [];
 
 if (!hasFlag('--skip-locales')) {
   steps.push({
-    name: 'Locale completeness check',
+    name: '检查简体中文文案和源码引用',
     command: 'node',
     args: ['scripts/check_locales.cjs'],
   });

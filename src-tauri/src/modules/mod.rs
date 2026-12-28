@@ -209,6 +209,7 @@ pub mod grok_instance;
 pub mod grok_oauth;
 pub mod group_settings;
 pub mod hermes_auth;
+#[path = "../../../crates/cockpit-core/src/modules/i18n.rs"]
 pub mod i18n;
 #[path = "../../../crates/cockpit-core/src/modules/jetbrains_inject.rs"]
 pub mod jetbrains_inject;

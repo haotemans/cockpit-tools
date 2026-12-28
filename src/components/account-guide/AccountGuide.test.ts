@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import zh from '../../locales/zh-CN.json';
 import test from 'node:test';
 import { loadHookModule } from '../../../tests/helpers/reactHookHarness';
 import { actionKey, initialStep, methodKey, pageForAccount } from './model';
@@ -201,17 +201,14 @@ test('manual lists all available account pages including Claude CLI and linked p
   assert.ok(model.hasGuideRequest('codex'));
 });
 
-test('each platform resolves method, action and status translations in every locale', () => {
-  const folder = new URL('../../locales/', import.meta.url);
-  for (const file of readdirSync(folder).filter(name => name.endsWith('.json'))) {
-    const guide = JSON.parse(readFileSync(new URL(file, folder), 'utf8')).accountGuide;
-    for (const platform of [...MENU_VISIBLE_PLATFORM_IDS, 'claude_cli', 'gemini_desktop'] as const) {
-      assert.ok(guide.methods[methodKey(platform)], file + platform);
-      assert.ok(guide.actions[actionKey(platform)], file + platform);
-    }
-    for (const key of ['new', 'started', 'skipped', 'complete']) assert.ok(guide.status[key], file);
-    assert.ok(guide.actions.picker);
+test('each platform resolves its Chinese guide methods, actions and statuses', () => {
+  const guide = zh.accountGuide;
+  for (const platform of [...MENU_VISIBLE_PLATFORM_IDS, 'claude_cli', 'gemini_desktop'] as const) {
+    assert.ok(guide.methods[methodKey(platform)], platform);
+    assert.ok(guide.actions[actionKey(platform)], platform);
   }
+  for (const key of ['new', 'started', 'skipped', 'complete'] as const) assert.ok(guide.status[key], key);
+  assert.ok(guide.actions.picker);
 });
 
 test('skipping only affects the chosen platform and replay does not change the global preference', () => {

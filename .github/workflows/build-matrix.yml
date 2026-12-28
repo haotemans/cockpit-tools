@@ -115,8 +115,8 @@ jobs:
       - name: 📦 Install frontend dependencies
         run: npm ci
 
-      # Locale references also come from Rust sources outside the dist cache.
-      - name: 🧪 Check translations and source references
+      # 即使前端命中缓存，也需要检查 Rust 引用的中文文案。
+      - name: 🧪 检查简体中文文案和源码引用
         run: node scripts/check_locales.cjs
 
       - name: 🧪 TypeScript regression tests

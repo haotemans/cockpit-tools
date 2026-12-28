@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import zh from '../../src/locales/zh-CN.json';
 import test from 'node:test';
 import { restartableUpload, sshRefreshMessageKey, sshSyncClass, sshSyncSucceeded } from '../../src/utils/sshSyncStatus.ts';
 
@@ -45,19 +46,15 @@ test('interrupt is only offered for a busy upload and is bound to its hash', () 
   assert.equal(restartableUpload({ ...upload, error: null }), undefined);
 });
 
-test('all refresh outcomes have localized explanations', () => {
-  for (const file of readdirSync(new URL('../../src/locales/', import.meta.url))) {
-    if (!file.endsWith('.json')) continue;
-    const language = file.slice(0, -5);
-    const strings = JSON.parse(read('src/locales/' + language + '.json')).codex.ssh;
-    assert.ok(strings.interruptRestart && strings.syncOnSwitchHint);
-    for (const error of ['ssh_daemon_busy', 'ssh_daemon_busy_timeout', 'ssh_daemon_idle_unconfirmed',
-      'ssh_daemon_unavailable', 'ssh_daemon_probe_timeout', 'ssh_daemon_changed',
-      'ssh_daemon_launch_unsupported', 'ssh_daemon_stop_pending', 'ssh_daemon_start_failed',
-      'ssh_projection_changed', 'account_mismatch', 'account_unavailable',
-      'ssh_daemon_restart_unconfirmed', 'ssh_daemon_restart_timeout', 'bridge_failed']) {
-      const key = sshRefreshMessageKey(warning(error));
-      assert.ok(key && strings[key]?.length, language + ': ' + error);
-    }
+test('all refresh outcomes have Chinese explanations', () => {
+  const strings: Record<string, string> = zh.codex.ssh;
+  assert.ok(strings.interruptRestart && strings.syncOnSwitchHint);
+  for (const error of ['ssh_daemon_busy', 'ssh_daemon_busy_timeout', 'ssh_daemon_idle_unconfirmed',
+    'ssh_daemon_unavailable', 'ssh_daemon_probe_timeout', 'ssh_daemon_changed',
+    'ssh_daemon_launch_unsupported', 'ssh_daemon_stop_pending', 'ssh_daemon_start_failed',
+    'ssh_projection_changed', 'account_mismatch', 'account_unavailable',
+    'ssh_daemon_restart_unconfirmed', 'ssh_daemon_restart_timeout', 'bridge_failed']) {
+    const key = sshRefreshMessageKey(warning(error));
+    assert.ok(key && strings[key]?.length, error);
   }
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, readdirSync } from 'node:fs';
+import zh from '../locales/zh-CN.json';
 import { normalizeQuotaResetCooldownMinutes, isValidQuotaResetCooldownMinutes } from './wakeupQuotaResetCooldown';
 
 test('ordinary quota reset cooldown retains valid i32 minutes and defaults old or invalid values to ten', () => {
@@ -14,13 +14,10 @@ test('ordinary quota reset cooldown retains valid i32 minutes and defaults old o
   }
 });
 
-test('every locale includes the cooldown field, validation and saved summary placeholders', () => {
-  const locales = new URL('../locales/', import.meta.url);
-  for (const file of readdirSync(locales).filter((name) => name.endsWith('.json'))) {
-    const { wakeup } = JSON.parse(readFileSync(new URL(file, locales), 'utf8'));
-    assert.ok(wakeup.form.quotaResetCooldownLabel, file);
-    assert.match(wakeup.form.quotaResetCooldownHint, /\{\{min\}\}/, file);
-    assert.match(wakeup.form.quotaResetCooldownInvalid, /\{\{min\}\}.*\{\{max\}\}/, file);
-    assert.match(wakeup.format.quotaResetCooldown, /\{\{minutes\}\}/, file);
-  }
+test('Chinese cooldown labels include validation and saved summary placeholders', () => {
+  const { wakeup } = zh;
+  assert.ok(wakeup.form.quotaResetCooldownLabel);
+  assert.match(wakeup.form.quotaResetCooldownHint, /\{\{min\}\}/);
+  assert.match(wakeup.form.quotaResetCooldownInvalid, /\{\{min\}\}.*\{\{max\}\}/);
+  assert.match(wakeup.format.quotaResetCooldown, /\{\{minutes\}\}/);
 });

@@ -4,9 +4,9 @@ import test from 'node:test';
 import { Children, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { deferred, loadHookModule, settlePromises } from '../../../tests/helpers/reactHookHarness';
-import en from '../../locales/en.json';
+import zh from '../../locales/zh-CN.json';
 
-const desktop = en.antigravityLaunch;
+const desktop = zh.antigravityLaunch;
 const visibilityKey = 'agtools.antigravity.common_settings_visible.v1';
 
 type ViewProps = {

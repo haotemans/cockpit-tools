@@ -1,4 +1,4 @@
-// Language-file equality alone cannot detect a key missing from every locale.
+// 比对实际源码引用，包含使用默认文案的调用。
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
@@ -47,31 +47,28 @@ function collectRequiredTranslationReferences(root, includeFallbacks = false) {
   return result;
 }
 
-function findMissingTranslationReferences(references, locales) {
-  const missing = [];
-  const localeList = [...locales];
+function findMissingTranslationReferences(references, resources) {
   const i18n = i18next.createInstance();
   i18n.init({
-    resources: Object.fromEntries(localeList.map(([language, data]) => [language, { translation: data }])),
-    lng: localeList[0]?.[0],
+    resources: { 'zh-cn': { translation: resources } },
+    lng: 'zh-cn',
     fallbackLng: false,
     initImmediate: false,
   });
-  for (const reference of references) {
-    const languages = [];
-    for (const [language] of localeList) {
-      const value = i18n.getResource(language, 'translation', reference.key);
-      if (typeof value !== 'string') languages.push(language);
-    }
-    if (languages.length) missing.push({ ...reference, languages });
-  }
-  return missing;
+  return references.filter(({ key }) => {
+    const value = i18n.getResource('zh-cn', 'translation', key);
+    return typeof value !== 'string' || !value.trim();
+  });
 }
 
 // Stable backend error/message codes are translated dynamically at the UI boundary.
 // Only complete literal keys count; format!("...summary.{}") is not a literal key.
 function backendTranslationReferences(source, filename) {
   const result = [];
+  const calls = /\bi18n::translate\(\s*[^,;]+,\s*"([\w.-]+)"/g;
+  for (const match of source.matchAll(calls)) {
+    result.push({ key: match[1], file: filename, line: source.slice(0, match.index).split('\n').length });
+  }
   const pattern = /"((?:codex\.(?:builtinPolicy|deviceIdentity|proxyQuality|localContentPrivacy|gatewayUsage|network|tokenMeter|modelQuarantine)|pelican\.error)\.[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)(?="|:\s)/g;
   for (const match of source.matchAll(pattern)) {
     result.push({ key: match[1], file: filename, line: source.slice(0, match.index).split('\n').length });
@@ -90,6 +87,7 @@ function collectBackendTranslationReferences(root) {
     }
   }
   walk(directory);
+  walk(path.join(root, 'crates/cockpit-core/src'));
   const meterPath = path.join(directory, 'modules/codex_app_token_rates.js');
   if (fs.existsSync(meterPath)) {
     for (const match of fs.readFileSync(meterPath, 'utf8').matchAll(/text\('([A-Za-z0-9_]+)'\)/g)) {
