@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "Místní tokeny celkem",
+    "tokenScope": "Započítávají se pouze tokeny zaznamenané v místních relacích uvedených platforem, bez odhadů.",
+    "tokenIncomplete": "Některá data chybí nebo jsou zastaralá",
     "frequent": "Často používané",
     "recent": "Nedávné",
     "currentPage": "Aktuální stránka",

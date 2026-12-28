@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "Total token lokal",
+    "tokenScope": "Hanya token yang tercatat di sesi lokal platform yang ditampilkan yang dihitung, tanpa estimasi.",
+    "tokenIncomplete": "Sebagian data hilang atau belum diperbarui",
     "frequent": "Sering digunakan",
     "recent": "Terakhir digunakan",
     "currentPage": "Halaman saat ini",

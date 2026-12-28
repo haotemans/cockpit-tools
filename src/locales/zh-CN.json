@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "本机 Token 总消耗",
+    "tokenScope": "仅汇总下列平台本地会话中记录的实际 Token 用量，不含估算值。",
+    "tokenIncomplete": "部分数据缺失或未更新",
     "frequent": "常用",
     "recent": "最近使用",
     "currentPage": "当前页面",

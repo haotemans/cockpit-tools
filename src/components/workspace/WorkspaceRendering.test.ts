@@ -161,6 +161,10 @@ test('real dashboard renders cached rows before reads finish, with masked labels
   const dashboard = (view: 'home' | 'accounts' = 'accounts') => render(h(Dashboard, { view }));
   hydrate({ 'agtools.privacy_mode_enabled': '1', 'agtools.dashboard.accounts_page_size': '20' });
   const overview = dashboard('home');
+  assert.match(overview, /class="workspace-tokens"/);
+  assert.ok(overview.includes(i18n.default.t('workspaceUi.localTokenTotal')));
+  assert.ok(overview.indexOf('workspace-tokens') < overview.indexOf('workspace-flight-main'));
+  assert.match(overview, /workspace-tokens-legend.*Codex.*Antigravity/);
   assert.match(overview, /workspace-flight-main/);
   assert.equal(overview.match(/class="workspace-candidate"/g)?.length, 5);
   assert.equal(overview.match(/class="workspace-dial-face"/g)?.length, 2);
@@ -168,6 +172,7 @@ test('real dashboard renders cached rows before reads finish, with masked labels
   assert.match(overview, /workspace-attention/);
   assert.doesNotMatch(overview, /private-account-|private-other|private-tag|test-credential-not-for-display|workspaceUi\./);
   const html = dashboard();
+  assert.doesNotMatch(html, /workspace-tokens/);
   assert.match(html, /workspace-home/);
   assert.match(html, /workspace-loading/);
   assert.equal(html.match(/class="workspace-row-btn"/g)?.length, 20);
@@ -669,6 +674,9 @@ test('SSH hides the local service bar and unavailable Antigravity routes without
   const codexPage = () => render(h(CodexProxyEngineProvider, null, h(CodexAccountsPage, { active: true })));
   try {
     env.activeEnvironmentId = 'ssh-fixture';
+    assert.doesNotMatch(render(h(home.DashboardPage, {
+      onNavigate: noop, onOpenPlatformLayout: noop, onEasterEggTriggerClick: noop,
+    })), /workspace-tokens/);
     assert.doesNotMatch(agHeader(), /data-workspace-tab="(instances|wakeup|verification|antigravity-usage|antigravity-forecast)"/);
     assert.doesNotMatch(codexPage(), /codex-shelf|ag-token-summary-container/);
     env.activeEnvironmentId = environment.LOCAL_ENVIRONMENT_ID;

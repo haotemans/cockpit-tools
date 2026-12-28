@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "Tổng token cục bộ",
+    "tokenScope": "Chỉ tính token ghi nhận trong các phiên cục bộ của những nền tảng được liệt kê, không bao gồm ước tính.",
+    "tokenIncomplete": "Một số dữ liệu bị thiếu hoặc đã cũ",
     "frequent": "Thường dùng",
     "recent": "Gần đây",
     "currentPage": "Trang hiện tại",

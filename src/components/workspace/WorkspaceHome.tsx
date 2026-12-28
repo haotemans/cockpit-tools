@@ -10,6 +10,7 @@ import { AnnouncementCenter } from '../AnnouncementCenter';
 import { useWorkspace } from './WorkspaceProvider';
 import { WorkspaceMark } from './WorkspaceMark';
 import { WorkspaceOverview } from './WorkspaceOverview';
+import { WorkspaceTokenUsage } from './WorkspaceTokenUsage';
 import { WorkspaceAccounts } from './WorkspaceAccounts';
 import { WorkspaceDirectory } from './WorkspaceDirectory';
 import type { WorkspaceAccount } from './workspaceAccountModel';
@@ -32,7 +33,7 @@ export function WorkspaceHome(props: WorkspaceHomeProps) {
   const { t } = useTranslation();
   // Re-project the same platform badges immediately when the shared style changes.
   useDurableUiSetting('agtools.codex_plan_badge_style');
-  const { view, setView, platform, setPlatform, showAccounts, requestGuide } = useWorkspace();
+  const { view, scope, setView, platform, setPlatform, showAccounts, requestGuide } = useWorkspace();
   const { privacy, pending, onNavigate } = props;
   const privacyLabel = t(privacy ? 'privacy.showSensitive' : 'privacy.hideSensitive');
   const directory = view === 'platforms';
@@ -59,6 +60,7 @@ export function WorkspaceHome(props: WorkspaceHomeProps) {
           <AnnouncementCenter onNavigate={onNavigate} variant="inline" trigger="icon" />
         </div>
       </header>
+      {view === 'home' && scope === 'local' && <WorkspaceTokenUsage />}
       {starting && (
         <section className="workspace-first-account">
           <WorkspaceMark size={48} />

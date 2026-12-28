@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "ローカルの合計トークン数",
+    "tokenScope": "表示された各プラットフォームのローカルセッションの実測値のみを集計します。推定値は含みません。",
+    "tokenIncomplete": "一部のデータがないか古くなっています",
     "frequent": "よく使う項目",
     "recent": "最近使った項目",
     "currentPage": "現在のページ",

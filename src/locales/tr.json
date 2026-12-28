@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "Toplam yerel token",
+    "tokenScope": "Yalnızca listelenen platformların yerel oturumlarında kaydedilen tokenlar sayılır. Tahminler hariçtir.",
+    "tokenIncomplete": "Bazı veriler eksik veya güncel değil",
     "frequent": "Sık kullanılanlar",
     "recent": "Son kullanılanlar",
     "currentPage": "Geçerli sayfa",

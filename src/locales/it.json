@@ -1,5 +1,8 @@
 {
   "workspaceUi": {
+    "localTokenTotal": "Token locali totali",
+    "tokenScope": "Sono inclusi solo i token registrati nelle sessioni locali delle piattaforme elencate, senza stime.",
+    "tokenIncomplete": "Dati mancanti o non aggiornati",
     "frequent": "Più usati",
     "recent": "Recenti",
     "currentPage": "Pagina attuale",
