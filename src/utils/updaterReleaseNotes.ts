@@ -1,7 +1,7 @@
 const ZH_SECTION_HEADER = '## 更新日志（中文）';
 const EN_SECTION_HEADER = '## Changelog (English)';
-const GITHUB_RELEASE_TAG_BASE_URL =
-  'https://github.com/jlcodes99/cockpit-tools/releases/tag/v';
+export const UPDATE_REPOSITORY = 'haotemans/cockpit-tools';
+const RELEASES = `https://github.com/${UPDATE_REPOSITORY}/releases`;
 const RELEASE_HIGHLIGHTS: Record<string, { zh: string; en: string }> = {
   '1.3.1': {
     zh: `### 重要更新
@@ -112,22 +112,18 @@ export function resolveUpdaterDownloadUrl(
   rawJson?: Record<string, unknown>,
   windowsPortable = false,
 ): string {
-  if (windowsPortable) {
-    const tag = encodeURIComponent(version.trim().replace(/^v/, ''));
-    return `https://github.com/jlcodes99/cockpit-tools/releases/download/v${tag}/Cockpit.Tools_${tag}_x64-portable.zip`;
-  }
+  const tag = normalizeVersion(version);
+  if (!/^\d+\.\d+\.\d+$/.test(tag)) return `${RELEASES}/latest`;
+  const downloadBase = `${RELEASES}/download/v${tag}/`;
+  if (windowsPortable) return `${downloadBase}Cockpit.Tools_${tag}_x64-portable.zip`;
+  const release = `${RELEASES}/tag/v${tag}`;
   const raw = rawJson ?? {};
   const preferredKeys = ['html_url', 'download_url', 'url', 'details_url'];
   for (const key of preferredKeys) {
     const url = getStringFromRawJson(raw, key);
-    if (url) {
-      return url;
-    }
+    if (url === release || (url.startsWith(downloadBase) &&
+        /^[\w.-]+\.(msi|exe|zip)$/.test(url.slice(downloadBase.length)))) return url;
   }
 
-  const safeVersion = version.trim();
-  if (!safeVersion) {
-    return 'https://github.com/jlcodes99/cockpit-tools/releases/latest';
-  }
-  return `${GITHUB_RELEASE_TAG_BASE_URL}${encodeURIComponent(safeVersion)}`;
+  return release;
 }

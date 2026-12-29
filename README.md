@@ -26,13 +26,17 @@ Cockpit Tools 是一个面向 AI 开发工具的桌面账号管理器。它把�
 
 ## 安装
 
-### 下载发行版
+### Windows x64 定制版
 
-从 [GitHub Releases](https://github.com/jlcodes99/cockpit-tools/releases) 下载对应系统的安装包。
+从[本仓库的发行页](https://github.com/haotemans/cockpit-tools/releases/latest)下载。首次切换时，原先用 MSI 的继续安装 MSI，原先用当前用户安装程序的选择 `-setup.exe`。进入「设置 → 关于」确认显示 `haotemans/cockpit-tools`，以后点「检查更新」即可。便携版需要手动解压 ZIP。
 
-- macOS 使用 `.dmg`
-- Windows 使用 `.msi`、安装程序或 `x64-portable.zip`
-- Linux 使用 `.deb`、`.rpm` 或 `.AppImage`
+[同步与发布](https://github.com/haotemans/cockpit-tools/actions/workflows/custom-updater.yml)每 4 小时检查一次上游正式版，也可手动运行。同版本跳过。工作流先在独立 Git 索引中合并，再运行定制检查、Windows 构建和独立签名。合并冲突时请在本地合并对应官方标签并解决冲突，测试后推送到 `main`，重新运行工作流。新的发行包通过核对后才会成为最新版。
+
+同步保留本仓库的工作流、发布脚本、此说明、中文检查和已经移除的语言包。维护时单独审阅这些文件的上游改动。签名环境 `windows-updater` 仅允许 `main`，使用环境密钥 `COCKPIT_UPDATER_KEY`。不要随意更换公钥，已安装的客户端只接受对应密钥的签名。
+
+### 其他系统
+
+macOS 和 Linux 可在[原项目发行页](https://github.com/jlcodes99/cockpit-tools/releases)下载官方版本，定制更新通道目前只提供 Windows x64。
 
 Windows 需要 Microsoft Edge WebView2 Runtime。便携版更新时，请退出旧版本后完整解压新压缩包，再从新目录启动。
 

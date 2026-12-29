@@ -1,5 +1,6 @@
 import { ArrowUpRight, FileText, Github, Heart, MessageSquare, RefreshCw, User } from 'lucide-react';
 import { SettingsDesktopCliSection } from '../../components/SettingsDesktopCliSection';
+import { UPDATE_REPOSITORY } from '../../utils/updaterReleaseNotes';
 import { WorkspaceMark } from '../../components/workspace/WorkspaceMark';
 import type { SettingsPageViewProps } from '../SettingsPageView';
 import './SettingsAboutPanel.css';
@@ -26,7 +27,7 @@ export function SettingsAboutPanel({
 }: AboutProps) {
   const links = [
     { Icon: User, label: 'jlcodes99', detail: t('settings.about.author'), href: 'https://github.com/jlcodes99' },
-    { Icon: Github, label: t('settings.about.github'), detail: 'cockpit-tools', href: 'https://github.com/jlcodes99/cockpit-tools' },
+    { Icon: Github, label: '定制版发布页', detail: UPDATE_REPOSITORY, href: `https://github.com/${UPDATE_REPOSITORY}/releases` },
     { Icon: Heart, label: t('settings.about.sponsor'), detail: t('settings.about.sponsorDesc'), href: 'https://github.com/jlcodes99/cockpit-tools/blob/main/docs/DONATE.md' },
     { Icon: MessageSquare, label: t('settings.about.feedback'), detail: t('settings.about.feedbackDesc'), href: 'https://github.com/jlcodes99/cockpit-tools/issues' },
   ];
@@ -43,7 +44,7 @@ export function SettingsAboutPanel({
           <InstrumentScale />
         </div>
         <h2>{t('settings.about.appName')}</h2>
-        <span className="settings-about-version" dir="ltr">{appVersion}</span>
+        <span className="settings-about-version" dir="ltr">{appVersion} · 定制版 · {UPDATE_REPOSITORY}</span>
         <div className="settings-about-actions">
           <button type="button" className="btn btn-primary" data-workspace-field="settings.about.checkUpdate"
             onClick={handleCheckUpdate} disabled={updateChecking}>

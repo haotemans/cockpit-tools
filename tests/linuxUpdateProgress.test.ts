@@ -208,18 +208,27 @@ test('Windows portable updates always point to the matching ZIP, even when metad
     platform: 'windows', linux_install_kind: 'unknown', linux_managed_install_supported: false,
     updater_target: 'windows-x86_64-nsis',
   };
-  const raw = { url: 'https://example.invalid/installer.exe' };
+  const raw = { url: 'https://github.com/haotemans/cockpit-tools/releases/download/v1.6.4/Cockpit.Tools_1.6.4_x64-setup.exe' };
   const portable = { ...windows, windows_portable: true };
   assert.equal(canInstallUpdateInAppForRuntime(portable, true), false);
   for (const release of ['1.6.4', 'v1.6.4']) {
     assert.equal(resolveUpdaterDownloadUrl(release, raw, portable.windows_portable),
-      'https://github.com/jlcodes99/cockpit-tools/releases/download/v1.6.4/Cockpit.Tools_1.6.4_x64-portable.zip');
+      'https://github.com/haotemans/cockpit-tools/releases/download/v1.6.4/Cockpit.Tools_1.6.4_x64-portable.zip');
   }
   for (const updater_target of ['windows-x86_64-nsis', 'windows-aarch64-nsis', 'windows-x86_64-msi']) {
     const installed = { ...windows, updater_target, windows_portable: false };
     assert.equal(canInstallUpdateInAppForRuntime(installed, true), true);
     assert.equal(resolveUpdaterDownloadUrl('1.6.4', raw, installed.windows_portable), raw.url);
   }
+});
+
+test('manual update links stay on the signed fork even with stale or external metadata', () => {
+  const base = 'https://github.com/haotemans/cockpit-tools/releases';
+  for (const url of ['https://example.invalid/setup.exe', base + '/download/v1.6.3/setup.exe',
+    base + '/download/v1.6.4/../../elsewhere.exe', 'https://github.com/jlcodes99/cockpit-tools/releases/latest']) {
+    assert.equal(resolveUpdaterDownloadUrl('v1.6.4', { url }), base + '/tag/v1.6.4');
+  }
+  assert.equal(resolveUpdaterDownloadUrl(''), base + '/latest');
 });
 
 test('UpdateNotification renders manual download CTA when manualDownloadOnly is true', () => {

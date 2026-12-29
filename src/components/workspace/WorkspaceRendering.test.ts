@@ -201,6 +201,21 @@ test('real dashboard renders cached rows before reads finish, with masked labels
   assert.doesNotMatch(visible, /test-credential-not-for-display/);
 });
 
+test('classic dashboard keeps the local usage summary and excludes the retired relay', async () => {
+  const { InterfaceLayoutProvider } = await vite.ssrLoadModule('/src/components/layout/InterfaceLayout.tsx') as typeof import('../layout/InterfaceLayout');
+  const { INTERFACE_LAYOUT_KEY } = await import('../../utils/interfaceLayout');
+  hydrate({ [INTERFACE_LAYOUT_KEY]: 'classic', [ui.WORKSPACE_PINS_KEY]: '["api-relay","codex"]' });
+  try {
+    const markup = render(h(InterfaceLayoutProvider, { children: h(home.DashboardPage, {
+      onNavigate: noop, onOpenPlatformLayout: noop, onEasterEggTriggerClick: noop,
+    }) }));
+    assert.match(markup, /classic-dashboard.*workspace-tokens.*classic-dashboard-counts/);
+    assert.doesNotMatch(markup, /api-relay|apikey[.-]?fun/i);
+  } finally {
+    hydrate({ [INTERFACE_LAYOUT_KEY]: 'modern' });
+  }
+});
+
 test('a current Codex API service replaces the missing account message on the workbench', async () => {
   const { WorkspaceHome } = await vite.ssrLoadModule('/src/components/workspace/WorkspaceHome.tsx') as typeof import('./WorkspaceHome');
   const { accountRows } = await import('./workspaceAccountModel');
