@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 
 // Build a Windows portable archive from the files emitted by `tauri build`.
-// The archive mirrors the layout used by the installed Tauri application:
-// the executable and native DLLs are at the root, with Tauri resources in
-// the sibling `resources` directory.
+// Mirror the installed layout, including resources mapped next to the exe.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -62,7 +60,7 @@ function listFilesRecursive(rootDir) {
   return result;
 }
 
-function collectPortableFiles({ releaseDir, executablePath }) {
+function collectPortableFiles({ releaseDir, executablePath, mappedResources = [] }) {
   const files = [{ sourcePath: executablePath, archivePath: path.basename(executablePath) }];
   const cli = path.join(releaseDir, 'cockpit-cli.exe');
   if (!fs.statSync(cli, { throwIfNoEntry: false })?.isFile()) {
@@ -80,6 +78,20 @@ function collectPortableFiles({ releaseDir, executablePath }) {
         archivePath: path.join('resources', path.relative(resourcesDir, sourcePath)).replaceAll(path.sep, '/'),
       });
     }
+  }
+
+  // Tauri maps these relative to the exe. Only include the configured paths,
+  // never other build outputs or local files from their parent directories.
+  for (const archivePath of new Set(mappedResources)) {
+    if (path.isAbsolute(archivePath) || archivePath.split(/[\\/]/).includes('..')) {
+      throw new Error('Invalid portable resource path: ' + archivePath);
+    }
+    if (files.some(file => file.archivePath === archivePath)) continue;
+    const sourcePath = path.join(releaseDir, archivePath);
+    if (!fs.statSync(sourcePath, { throwIfNoEntry: false })?.isFile()) {
+      throw new Error('Missing portable resource: ' + archivePath);
+    }
+    files.push({ sourcePath, archivePath });
   }
 
   // Some Windows toolchains emit a loader/runtime DLL beside the executable.
@@ -196,10 +208,10 @@ function createZip(entries) {
   return Buffer.concat([localDirectory, centralDirectory, end]);
 }
 
-function buildWindowsPortableArchive({ releaseDir, outputDir, version, executable }) {
+function buildWindowsPortableArchive({ releaseDir, outputDir, version, executable, mappedResources }) {
   const releaseRoot = path.resolve(releaseDir);
   const executablePath = findExecutable(releaseRoot, executable && path.resolve(executable));
-  const files = collectPortableFiles({ releaseDir: releaseRoot, executablePath });
+  const files = collectPortableFiles({ releaseDir: releaseRoot, executablePath, mappedResources });
   const archiveRoot = `Cockpit.Tools_${version}_x64-portable`;
   const entries = files.map((file) => ({
     sourcePath: file.sourcePath,
@@ -234,6 +246,7 @@ function main() {
     outputDir: requiredArg(args, 'output-dir'),
     version: requiredArg(args, 'version'),
     executable: args.executable,
+    mappedResources: Object.values(require('../../src-tauri/tauri.conf.json').bundle.resources),
   });
   console.log(`Windows portable archive created at ${outputPath}`);
 }

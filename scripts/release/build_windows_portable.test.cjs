@@ -17,6 +17,12 @@ test('builds a portable archive with the executable, resources and loader DLL', 
   fs.writeFileSync(path.join(releaseDir, 'cockpit-cliproxy.exe'), 'retired Go engine');
   fs.writeFileSync(path.join(releaseDir, 'resources', 'sidecar.exe'), 'sidecar');
   fs.writeFileSync(path.join(releaseDir, 'resources', 'scripts', 'helper.cjs'), 'helper');
+  fs.mkdirSync(path.join(releaseDir, 'licenses'));
+  fs.writeFileSync(path.join(releaseDir, 'licenses', 'notice.txt'), 'notice');
+  fs.writeFileSync(path.join(releaseDir, 'licenses', 'unlisted.txt'), 'exclude me');
+  const files = { releaseDir, executablePath: path.join(releaseDir, 'cockpit_tools.exe') };
+  assert.throws(() => collectPortableFiles({ ...files, mappedResources: ['../other'] }), /Invalid portable/);
+  assert.throws(() => collectPortableFiles({ ...files, mappedResources: ['scripts/missing'] }), /Missing portable/);
 
   assert.deepEqual(
     collectPortableFiles({
@@ -30,12 +36,15 @@ test('builds a portable archive with the executable, resources and loader DLL', 
     releaseDir,
     outputDir,
     version: '1.2.3',
+    mappedResources: ['licenses/notice.txt'],
   });
   assert.equal(path.basename(archivePath), 'Cockpit.Tools_1.2.3_x64-portable.zip');
   const archive = fs.readFileSync(archivePath).toString('latin1');
   assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/cockpit_tools\.exe/);
   assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/cockpit-cli-bundled\.exe/);
   assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/resources\/sidecar\.exe/);
+  assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/licenses\/notice\.txt/);
+  assert.doesNotMatch(archive, /unlisted\.txt/);
   assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/README\.txt/);
   assert.match(archive, /Cockpit\.Tools_1\.2\.3_x64-portable\/cockpit-portable/);
   assert.doesNotMatch(archive, /cockpit-cliproxy/);
