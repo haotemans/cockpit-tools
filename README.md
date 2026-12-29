@@ -32,7 +32,21 @@ Cockpit Tools 是一个面向 AI 开发工具的桌面账号管理器。它把�
 
 [同步与发布](https://github.com/haotemans/cockpit-tools/actions/workflows/custom-updater.yml)每 4 小时检查一次上游正式版，也可手动运行。同版本跳过。工作流先在独立 Git 索引中合并，再运行定制检查、Windows 构建和独立签名。合并冲突时请在本地合并对应官方标签并解决冲突，测试后推送到 `main`，重新运行工作流。新的发行包通过核对后才会成为最新版。
 
-同步保留本仓库的工作流、发布脚本、此说明、中文检查和已经移除的语言包。维护时单独审阅这些文件的上游改动。签名环境 `windows-updater` 仅允许 `main`，使用环境密钥 `COCKPIT_UPDATER_KEY`。不要随意更换公钥，已安装的客户端只接受对应密钥的签名。
+同步保留本仓库的工作流、发布脚本、此说明、`AGENTS.md`、`HANDOFF.md`、中文检查和已经移除的语言包。维护时单独审阅这些文件的上游改动。签名环境 `windows-updater` 仅允许 `main`，使用环境密钥 `COCKPIT_UPDATER_KEY`。不要随意更换公钥，已安装的客户端只接受对应密钥的签名。
+
+#### 手动云端编译并下载
+
+在本机准备好 Git、Node.js 和已登录的 GitHub CLI，推送要编译的提交到本仓库 `main`。双击 [cloud-build.cmd](scripts/custom-updater/cloud-build.cmd)，或在项目根目录运行以下命令。
+
+```powershell
+node scripts/custom-updater/cloud-build.cjs
+```
+
+脚本核对工作区和远端提交，触发 [Windows x64 云端编译](https://github.com/haotemans/cockpit-tools/actions/workflows/windows-portable.yml)，等待指定运行完成。下载后核对 SHA-256，文件保存在 `target/cloud-build/runs/<运行编号>/`。同版本也能编译。便携 ZIP 保留 7 天，不发布、不安装，也不会在本机编译。
+
+- 连接中断时，在同一提交上给命令加 `--run 运行编号`，可继续跟踪并下载。
+- 只需最新正式版 MSI 和签名时，加 `--release`，文件保存在 `target/cloud-build/releases/<版本>/`。此选项不启动编译。
+- 如果 GitHub 返回 `Actions has been disabled for this repository`，请维护者登录 [Actions 页](https://github.com/haotemans/cockpit-tools/actions)查看恢复提示，恢复后重新执行。
 
 ### 其他系统
 

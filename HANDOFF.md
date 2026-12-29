@@ -2,7 +2,7 @@
 
 ## 1. 当前总目标与验收标准
 
-让 `haotemans/cockpit-tools` 按上游稳定版本合并、验证、构建和签名，用户在 Cockpit Tools 内一键检查并手动安装更新。当前版本须能读到本仓库清单，GitHub 必须能执行定制工作流，遇到冲突时须保留已发布版本。
+应用只由 `haotemans/cockpit-tools` 的 GitHub Actions 编译，手动编译按指定提交下载并校验 Windows x64 便携包，正式更新继续同步上游稳定版、签名并供软件内安装。
 
 ## 2. 已完成改动清单
 
@@ -12,8 +12,15 @@
 - `.github/workflows/custom-updater.yml` 每 4 小时检查正式发布，也可手动触发。`scripts/custom-updater/prepare.cjs` 的 `needsRelease` 与 `mergeCandidate` 检查版本并在临时索引合并。`guard.cjs` 验证定制项，`unsigned.json` 让编译任务无需签名凭据，`setup-signer.sh` 独立准备签名工具，`manifests.cjs` 生成更新清单，`publish.sh` 校验后发布。测试在同目录 `prepare.test.cjs` 和 `manifests.test.cjs`。
 - `71b0f11d2` 优化上述工作流和准备脚本。调整 `.github/workflows/{build-matrix.yml,release.yml,warm-macos-release-cache.yml}`，保留推送预检，减少分叉仓库的重复构建。
 - `3bfb46d1d` 修复 `scripts/release/build_windows_portable.cjs` 的 `collectPortableFiles`，并更新 `scripts/release/build_windows_portable.test.cjs`。便携包补齐 25 个映射资源。此提交对应已发布的定制版标签 `v1.7.2`。
+- `AGENTS.md` 清理会话限制并明确只走云端。`scripts/custom-updater/prepare.cjs` 的 `protectedPaths` 和 `prepare.test.cjs` 保留本仓库的开发规则与交接文件。
+- `.github/workflows/windows-portable.yml` 在 Windows 托管机上执行定制检查、中文检查、测试、编译和打包。`scripts/custom-updater/cloud-build.cmd` 和 `cloud-build.cjs` 提供手动触发、按运行编号续接和校验下载，使用方法见 `README.md`。测试在 `scripts/custom-updater/cloud-build.test.cjs`。
 
 ## 3. 已运行验证与真实结果
+
+- 本次 `actionlint` 检查两个工作流通过。`node --test scripts/custom-updater/*.test.cjs scripts/check_locales.test.cjs` 的 9 项测试通过，含模拟触发、暂停和续接。中文文案和定制保护检查通过。用旧运行编号实测拒绝不匹配的提交。`--release` 已下载并核对既有 v1.7.2 的 MSI 及签名文件摘要。
+- 本次手动触发 Windows 编译仍返回 `HTTP 422: Actions has been disabled for this repository.`，未产生新运行。曾误启动本机编译，已终止，未替换软件。下列本机编译记录仅说明历史版本来源。
+
+### v1.7.2 历史验收
 
 - `npm run typecheck`、`npm run build`、`node scripts/check_locales.cjs`、`node scripts/custom-updater/guard.cjs`、`actionlint` 和两份 shell 脚本的 `bash -n` 都通过。发布预检实际包含 `cargo check`，有警告但完成。相关前端测试 67 项通过，补充经典布局测试后单独重跑工作台渲染测试 24 项通过。`npm run test:release` 共 102 项，100 通过、2 跳过。
 - 用独立浅克隆执行准备脚本，能识别官方版本。合并测试验证正常合并、已移除语言包、冲突停止。发布后再运行准备脚本，同版本跳过。
@@ -23,9 +30,9 @@
 
 ## 4. 未完成事项与下一步第一条指令
 
-1. 先用 `gh run list --workflow custom-updater.yml -R haotemans/cockpit-tools --limit 3` 查看是否已恢复。维护者登录后访问 [Actions](https://github.com/haotemans/cockpit-tools/actions) 查看重新启用提示。普通权限开关无法解除这次限制。若没有恢复入口，由仓库所有者联系 GitHub Support。
-2. 恢复后运行 `gh workflow run custom-updater.yml --ref main -R haotemans/cockpit-tools`，跟踪对应运行。同版本时预期只完成准备任务，跳过编译和发布。若有新版，跟踪 Windows 构建、验签和发布，核对远端分支、标签及公开清单。
-3. 如果 GitHub 恢复前已有新版本，先核对上游标签和本地分支。合并冲突需人工解决并测试，禁止强制覆盖。无需重新安装已验证的 1.7.2。
+1. 在项目根目录运行 `node scripts/custom-updater/cloud-build.cjs`。若返回 422，维护者登录 [Actions](https://github.com/haotemans/cockpit-tools/actions) 查看重新启用提示，若没有恢复入口，由仓库所有者联系 [GitHub Support](https://support.github.com/)。恢复后重试，不能改用本机编译。
+2. 记录运行编号和提交，断线后在同一提交运行 `node scripts/custom-updater/cloud-build.cjs --run 运行编号`。核对 `target/cloud-build/runs/<运行编号>/` 中的 ZIP、SHA-256 和包内桌面程序、CLI、资源及便携标记。不要把旧版 MSI 或其他运行的文件作为本次交付。
+3. 需要同步上游正式版时再检查 `custom-updater.yml`。同版本跳过，发布前核对合并结果、签名、远端标签与清单。合并冲突需人工解决，禁止强制覆盖。
 
 ## 5. 关键约束与已排雷结论
 

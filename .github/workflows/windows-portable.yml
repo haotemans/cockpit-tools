@@ -8,38 +8,41 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
       - uses: ./.github/actions/host-build-cache
         with:
           target: windows
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci --prefer-offline --no-audit --no-fund
-      - run: npm run tauri -- build --ci --no-bundle
-      # --no-bundle skips the CLI staging in scripts/cockpit-cli-bundle.cjs.
+      - run: node scripts/custom-updater/guard.cjs
+      - run: node scripts/check_locales.cjs
+      - run: npm run test:release -- scripts/custom-updater scripts/check_locales.test.cjs scripts/release/build_windows_portable.test.cjs
+      - run: node scripts/tauri.cjs build --ci --no-bundle
+      # --no-bundle skips the sidecar build in scripts/cockpit-cli-bundle.cjs.
       - run: cargo build --locked --release --package cockpit-cli
-      - name: Verify binaries and stage application resources
+      - name: 校验并打包 Windows x64 便携版
         shell: pwsh
         run: |
-          ./scripts/release/verify-windows-runtime.ps1 -Executable "target/release/cockpit-tools.exe","target/release/cockpit-cli.exe"
-          New-Item -ItemType Directory portable
-          Copy-Item target/release/cockpit-tools.exe portable/
-          Copy-Item target/release/cockpit-cli.exe portable/cockpit-cli-bundled.exe
-          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json -AsHashtable
-          foreach ($resource in $config.bundle.resources.GetEnumerator()) {
-            $destination = Join-Path portable $resource.Value
-            New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
-            Copy-Item -LiteralPath (Join-Path src-tauri $resource.Key) -Destination $destination
-          }
-      - uses: actions/upload-artifact@v4
+          ./scripts/release/verify-windows-runtime.ps1 -Executable 'target/release/cockpit-tools.exe','target/release/cockpit-cli.exe'
+          $version = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).version
+          node scripts/release/build_windows_portable.cjs --version $version --release-dir target/release --output-dir "$env:RUNNER_TEMP/packages"
+          if ($LASTEXITCODE) { throw '便携版打包失败' }
+          # upload-artifact zips its input. Keep a single archive for the user.
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP/packages/Cockpit.Tools_$($version)_x64-portable.zip" -DestinationPath "$env:RUNNER_TEMP/portable"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: cockpit-windows-x64
-          path: portable/
+          path: ${{ runner.temp }}/portable/
           if-no-files-found: error
           retention-days: 7

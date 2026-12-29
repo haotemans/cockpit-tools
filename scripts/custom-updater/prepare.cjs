@@ -8,7 +8,7 @@ const upstream = 'jlcodes99/cockpit-tools';
 const fork = 'haotemans/cockpit-tools';
 const stable = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const protectedPaths = [
-  '.github/workflows', '.github/actions', 'scripts/custom-updater', 'README.md',
+  '.github/workflows', '.github/actions', 'scripts/custom-updater', 'README.md', 'AGENTS.md', 'HANDOFF.md',
   'scripts/check_locales.cjs', 'scripts/check_locales.test.cjs',
 ];
 const removedLocale = /^src\/locales\/(ar|cs|de|es|fr|id|it|ja|ko|pl|pt-br|ru|tr|vi|zh-tw)\.json$/;

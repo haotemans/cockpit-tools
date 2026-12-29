@@ -51,11 +51,15 @@ test('real Git merge preserves custom files, drops retired locales and stops on 
   git('rm', '-q', 'src/locales/de.json');
   write('src/app', 'custom');
   write('README.md', 'fork');
+  write('AGENTS.md', 'custom project rules');
+  write('HANDOFF.md', 'custom build instructions');
   write('.github/workflows/publish.yml', 'trusted');
   const base = commit('custom');
   git('checkout', '-q', '--detach', start);
   write('src/locales/de.json', 'updated');
   write('README.md', 'new official');
+  write('AGENTS.md', 'upstream project rules');
+  write('HANDOFF.md', 'other instructions');
   write('.github/workflows/other.yml', 'upstream');
   write('src/fix', 'upstream fix');
   const official = commit('upstream');
@@ -66,6 +70,8 @@ test('real Git merge preserves custom files, drops retired locales and stops on 
   assert.equal(git('show', candidate + ':src/app'), 'custom');
   assert.equal(git('show', candidate + ':src/fix'), 'upstream fix');
   assert.equal(git('show', candidate + ':README.md'), 'fork');
+  assert.equal(git('show', candidate + ':AGENTS.md'), 'custom project rules');
+  assert.equal(git('show', candidate + ':HANDOFF.md'), 'custom build instructions');
   assert.equal(git('ls-tree', '-r', '--name-only', candidate, '--', 'src/locales'), '');
   assert.equal(git('ls-tree', '-r', '--name-only', candidate, '--', '.github'), '.github/workflows/publish.yml');
   assert.equal(mergeCandidate(candidate, official, cwd), candidate);
