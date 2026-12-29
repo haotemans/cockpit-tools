@@ -148,6 +148,8 @@ jobs:
         run: npm test
 
   build:
+    # The fork runs preflights on push. Reserve the native matrix for PRs and manual builds.
+    if: github.repository != 'haotemans/cockpit-tools' || github.event_name != 'push'
     name: "${{ matrix.icon }} ${{ matrix.label }}"
     needs: [prepare, preflight-tests, preflight-ts-windows]
     runs-on: ${{ matrix.platform }}

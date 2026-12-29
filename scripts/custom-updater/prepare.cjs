@@ -74,6 +74,9 @@ function main() {
     console.log('定制版已包含当前稳定版，跳过编译。');
     return;
   }
+  if (git(['rev-parse', '--is-shallow-repository']) === 'true') {
+    git(['fetch', '--no-tags', '--unshallow', 'origin', GITHUB_SHA]);
+  }
   git(['fetch', '--no-tags', 'https://github.com/' + upstream + '.git', 'refs/tags/' + tag]);
   const incoming = git(['rev-parse', 'FETCH_HEAD^{commit}']);
   const candidate = mergeCandidate(GITHUB_SHA, incoming);

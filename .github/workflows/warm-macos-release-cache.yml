@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   warm:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.repository != 'haotemans/cockpit-tools' || github.event_name == 'workflow_dispatch')
     name: "Warm macOS release dependencies (${{ matrix.target }})"
     runs-on: macos-latest
     timeout-minutes: 120

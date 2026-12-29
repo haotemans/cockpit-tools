@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   prepare-release:
+    # The fork's v* tags belong to the isolated Windows updater.
+    if: github.repository != 'haotemans/cockpit-tools' || github.event_name == 'workflow_dispatch'
     name: 📝 Prepare Staged Release
     runs-on: ubuntu-latest
     permissions:
@@ -226,6 +228,7 @@ jobs:
         run: node scripts/release/macos-transfer.cjs prepare
 
   prepare-frontend:
+    if: github.repository != 'haotemans/cockpit-tools' || github.event_name == 'workflow_dispatch'
     name: "🌐 Prepare production frontend"
     runs-on: ubuntu-latest
     steps:
