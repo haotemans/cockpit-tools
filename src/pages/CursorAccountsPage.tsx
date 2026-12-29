@@ -9,6 +9,7 @@ import { ExternalAuthorizationAction } from '../components/authorization/Externa
 import { useTranslation } from 'react-i18next';
 import { AccountOverviewToolbar } from '../components/AccountOverviewToolbar';
 import { ProviderAccountProxyButton } from '../components/codex/ProviderAccountProxyButton';
+import { QuickActions } from '../components/quick-actions/QuickActions';
 import { ResponsiveDisclosure } from '../components/ResponsiveDisclosure';
 import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
 import { useEffect, useMemo, useCallback, useRef, useState, Fragment } from 'react';
@@ -189,7 +190,7 @@ export function CursorAccountsPage() {
     t, privacyModeEnabled, togglePrivacyMode, maskAccountText,
     viewMode, setViewMode, searchQuery, setSearchQuery,
     sortBy, setSortBy, sortDirection, setSortDirection,
-    selected, toggleSelect, toggleSelectAll,
+    selected, setSelected, toggleSelect, toggleSelectAll,
     tagFilter, groupByTag, setGroupByTag, showTagFilter, setShowTagFilter,
     showTagModal, setShowTagModal, tagFilterRef, availableTags,
     toggleTagFilterValue, clearTagFilter, tagDeleteConfirm, tagDeleteConfirmError, tagDeleteConfirmErrorScrollKey, setTagDeleteConfirm,
@@ -231,7 +232,7 @@ export function CursorAccountsPage() {
   const accounts = store.accounts;
   const loading = store.loading;
 
-  const grouping = usePlatformAccountGroups('cursor', () => toggleSelectAll(Array.from(selected)));
+  const grouping = usePlatformAccountGroups('cursor', () => setSelected(new Set()));
 
   // ─── Platform-specific: Plan resolution ────────────────────────────
 
@@ -627,25 +628,25 @@ export function CursorAccountsPage() {
 
           <div className="card-footer">
             <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
-            <CardCommands className="card-actions">
+            <CardCommands platform="cursor" className="card-actions">
               <button className="card-action-btn success" data-guide-use={account.id} onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting || isBanned}
-                title={isBanned ? t('accounts.status.forbidden_msg') : t('cursor.injectToCursor', '切换到 Cursor')}>
+                title={isBanned ? t('accounts.status.forbidden_msg') : t('cursor.injectToCursor', '切换到 Grok Build')}>
                 {injecting === account.id ? <RefreshCw size={14} className="loading-spinner" /> : <Play size={14} />}
               </button>
-              <button data-card-more className="card-action-btn" onClick={() => openTagModal(account.id)} title={t('accounts.editTags', '编辑标签')}>
+              <button data-quick="tags" className="card-action-btn" onClick={() => openTagModal(account.id)} title={t('accounts.editTags', '编辑标签')}>
                 <Tag size={14} />
               </button>
-              <button className="card-action-btn" onClick={() => handleRefresh(account.id)} disabled={refreshing === account.id} title={t('common.shared.refreshQuota', '刷新配额')}>
+              <button data-quick="refresh" className="card-action-btn" onClick={() => handleRefresh(account.id)} disabled={refreshing === account.id} title={t('common.shared.refreshQuota', '刷新配额')}>
                 <RotateCw size={14} className={refreshing === account.id ? 'loading-spinner' : ''} />
               </button>
-              <button data-card-more
+              <button data-quick="export"
                 className="card-action-btn export-btn"
                 onClick={() => handleExportByIds([account.id], resolveSingleExportBaseName(account))}
                 title={t('common.shared.export.title', '导出')}
               >
                 <Upload size={14} />
               </button>
-              <button data-card-more className="card-action-btn danger" onClick={() => handleDelete(account.id)} title={t('common.delete', '删除')}>
+              <button data-quick="delete" data-quick-menu className="card-action-btn danger" onClick={() => handleDelete(account.id)} title={t('common.delete', '删除')}>
                 <Trash2 size={14} />
               </button>
             </CardCommands>
@@ -707,27 +708,27 @@ export function CursorAccountsPage() {
           <td className="sticky-action-cell table-action-cell">
             <div className="action-buttons">
               <button className="action-btn success" data-guide-use={account.id} onClick={() => handleInjectToVSCode?.(account.id)} disabled={!!injecting || isBanned}
-                title={isBanned ? t('accounts.status.forbidden_msg') : t('cursor.injectToCursor', '切换到 Cursor')}>
+                title={isBanned ? t('accounts.status.forbidden_msg') : t('cursor.injectToCursor', '切换到 Grok Build')}>
                 {injecting === account.id ? <RefreshCw size={14} className="loading-spinner" /> : <Play size={14} />}
               </button>
-              <button className="action-btn" onClick={() => handleRefresh(account.id)} disabled={refreshing === account.id} title={t('common.shared.refreshQuota', '刷新配额')}>
-                <RotateCw size={14} className={refreshing === account.id ? 'loading-spinner' : ''} />
-              </button>
-              <ResponsiveDisclosure variant="row">
-                <button className="action-btn" onClick={() => openTagModal(account.id)} title={t('accounts.editTags', '编辑标签')}>
+              <QuickActions variant="row" scope="cursor.row">
+                <button data-quick="refresh" className="action-btn" onClick={() => handleRefresh(account.id)} disabled={refreshing === account.id} title={t('common.shared.refreshQuota', '刷新配额')}>
+                  <RotateCw size={14} className={refreshing === account.id ? 'loading-spinner' : ''} />
+                </button>
+                <button data-quick="tags" className="action-btn" onClick={() => openTagModal(account.id)} title={t('accounts.editTags', '编辑标签')}>
                   <Tag size={14} />
                 </button>
-                <button
+                <button data-quick="export"
                   className="action-btn"
                   onClick={() => handleExportByIds([account.id], resolveSingleExportBaseName(account))}
                   title={t('common.shared.export.title', '导出')}
                 >
                   <Upload size={14} />
                 </button>
-                <button className="action-btn danger" onClick={() => handleDelete(account.id)} title={t('common.delete', '删除')}>
+                <button data-quick="delete" data-quick-menu className="action-btn danger" onClick={() => handleDelete(account.id)} title={t('common.delete', '删除')}>
                   <Trash2 size={14} />
                 </button>
-              </ResponsiveDisclosure>
+              </QuickActions>
             </div>
           </td>
         </tr>
@@ -741,18 +742,18 @@ export function CursorAccountsPage() {
         <button type="button" className="ghcp-flow-notice-toggle" aria-expanded={!isFlowNoticeCollapsed} onClick={() => setIsFlowNoticeCollapsed((prev) => !prev)}>
           <div className="ghcp-flow-notice-title">
             <CircleAlert size={16} />
-            <span>{t('cursor.flowNotice.title', 'Cursor 账号管理说明（点击展开/收起）')}</span>
+            <span>{t('cursor.flowNotice.title', 'Grok Build 账号管理说明（点击展开/收起）')}</span>
           </div>
           <ChevronDown size={16} className={`ghcp-flow-notice-arrow ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} />
         </button>
         {!isFlowNoticeCollapsed && (
           <div className="ghcp-flow-notice-body">
             <div className="ghcp-flow-notice-desc">
-              {t('cursor.flowNotice.desc', 'Manage Cursor accounts by importing from local Cursor installation or pasting JWT tokens. Data is processed locally only.')}
+              {t('cursor.flowNotice.desc', 'Manage Grok Build accounts by importing from local Grok Build installation or pasting JWT tokens. Data is processed locally only.')}
             </div>
             <ul className="ghcp-flow-notice-list">
-              <li>{t('cursor.flowNotice.reason', 'Permission scope: read Cursor local auth storage for account import and token injection.')}</li>
-              <li>{t('cursor.flowNotice.storage', 'Data scope: only Cursor auth-session related entries are read/updated; no key/token is uploaded.')}</li>
+              <li>{t('cursor.flowNotice.reason', 'Permission scope: read Grok Build local auth storage for account import and token injection.')}</li>
+              <li>{t('cursor.flowNotice.storage', 'Data scope: only Grok Build auth-session related entries are read/updated; no key/token is uploaded.')}</li>
             </ul>
           </div>
         )}
@@ -868,23 +869,23 @@ export function CursorAccountsPage() {
           <AccountGuide platform="cursor" ready={page.guideReady}
             accounts={accounts} currentId={currentAccountId} items={filteredAccounts} pagination={pagination}
             open={showAddModal} close={closeAddModal} busy={addStatus === 'loading'} />
-          <button className="btn btn-secondary icon-only" onClick={handleRefreshAll} disabled={refreshingAll || accounts.length === 0} title={t('common.shared.refreshAll', '刷新全部')} aria-label={t('common.shared.refreshAll', '刷新全部')}>
-            <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
-          </button>
-          <ResponsiveDisclosure>
-            <button className="btn btn-secondary icon-only" onClick={togglePrivacyMode}
+          <QuickActions variant="toolbar" scope="cursor.toolbar">
+            <button data-quick="refresh" className="btn btn-secondary icon-only" onClick={handleRefreshAll} disabled={refreshingAll || accounts.length === 0} title={t('common.shared.refreshAll', '刷新全部')} aria-label={t('common.shared.refreshAll', '刷新全部')}>
+              <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
+            </button>
+            <button data-quick="privacy" className="btn btn-secondary icon-only" onClick={togglePrivacyMode}
               title={privacyModeEnabled ? t('privacy.showSensitive', '显示邮箱') : t('privacy.hideSensitive', '隐藏邮箱')}
               aria-label={privacyModeEnabled ? t('privacy.showSensitive', '显示邮箱') : t('privacy.hideSensitive', '隐藏邮箱')}>
               {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
-            <button className="btn btn-secondary icon-only" onClick={() => openAddModal('import')} disabled={importing} title={t('common.shared.import.label', '导入')} aria-label={t('common.shared.import.label', '导入')}><Download size={14} /></button>
-            <button className="btn btn-secondary export-btn icon-only" onClick={() => void handleExport(filteredIds)} disabled={exporting || filteredIds.length === 0}
+            <button data-quick="import" className="btn btn-secondary icon-only" onClick={() => openAddModal('import')} disabled={importing} title={t('common.shared.import.label', '导入')} aria-label={t('common.shared.import.label', '导入')}><Download size={14} /></button>
+            <button data-quick="export" className="btn btn-secondary export-btn icon-only" onClick={() => void handleExport(filteredIds)} disabled={exporting || filteredIds.length === 0}
               title={exportSelectionCount > 0 ? `${t('common.shared.export.title', '导出')} (${exportSelectionCount})` : t('common.shared.export.title', '导出')}
               aria-label={exportSelectionCount > 0 ? `${t('common.shared.export.title', '导出')} (${exportSelectionCount})` : t('common.shared.export.title', '导出')}>
               <Upload size={14} />
             </button>
             {quotaFailedAccountIds.length > 0 && (
-              <button
+              <button data-quick="failed"
                 type="button"
                 className="btn btn-secondary icon-only"
                 onClick={handleOpenQuotaFailures}
@@ -895,7 +896,7 @@ export function CursorAccountsPage() {
                 <CircleAlert size={14} />
               </button>
             )}
-            <PlatformQuotaHistoryButton platform="cursor" accounts={accounts.map((account) => {
+            <PlatformQuotaHistoryButton data-quick="history" data-quick-label={t("codex.quotaHistory.title")} platform="cursor" accounts={accounts.map((account) => {
               const { label, className } = getCursorPlanPresentation(account);
               return {
                 value: account.id,
@@ -904,8 +905,8 @@ export function CursorAccountsPage() {
                 badge: <span className={`tier-badge ${className}`} title={label}>{label}</span>,
               };
             })} />
-            <QuickSettingsPopover type="cursor" />
-          </ResponsiveDisclosure>
+            <QuickSettingsPopover data-quick="settings" data-quick-label={t("nav.settings")} type="cursor" />
+          </QuickActions>
         </div>
       </AccountOverviewToolbar>
 
@@ -918,7 +919,7 @@ export function CursorAccountsPage() {
           hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
-          onClearSelection={() => toggleSelectAll(Array.from(selected))}
+          onClearSelection={() => setSelected(new Set())}
           grouping={grouping}
           accounts={accounts}
           selectedIds={Array.from(selected)}
@@ -942,7 +943,7 @@ export function CursorAccountsPage() {
         <div className="empty-state">
           <Globe size={48} />
           <h3>{t('common.shared.empty.title', '暂无账号')}</h3>
-          <p>{t('cursor.empty.description', '点击"添加账号"开始管理您的 Cursor 账号')}</p>
+          <p>{t('cursor.empty.description', '点击"添加账号"开始管理您的 Grok Build 账号')}</p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '16px' }}>
             <button className="btn btn-primary" onClick={() => openAddModal('oauth')}>
               <Plus size={16} />
@@ -1049,7 +1050,7 @@ export function CursorAccountsPage() {
         <div className="modal-overlay">
           <DialogFrame
             className="modal-content ghcp-add-modal platform-account-add-modal"
-            title={t('cursor.addModal.title', '添加 Cursor 账号')}
+            title={t('cursor.addModal.title', '添加 Grok Build 账号')}
             onClose={closeAddModal}
           >
 
@@ -1063,7 +1064,7 @@ export function CursorAccountsPage() {
               <MfaQuickCodeSelect />
               {addTab === 'oauth' && (
                 <div className="add-section">
-                  <p className="section-desc">{t('cursor.oauth.desc', '点击下方按钮，在浏览器中完成 Cursor 授权登录。')}</p>
+                  <p className="section-desc">{t('cursor.oauth.desc', '点击下方按钮，在浏览器中完成 Grok Build 授权登录。')}</p>
 
                   {oauthPrepareError ? (
                     <div className="add-status error">
@@ -1151,10 +1152,10 @@ export function CursorAccountsPage() {
 
               {addTab === 'import' && (
                 <div className="add-section">
-                  <p className="section-desc">{t('cursor.import.localDesc', '支持从本机 Cursor 客户端或 JSON 文件导入账号数据。')}</p>
+                  <p className="section-desc">{t('cursor.import.localDesc', '支持从本机 Grok Build 客户端或 JSON 文件导入账号数据。')}</p>
                   <button className="btn btn-secondary btn-full" onClick={() => handleImportFromLocal?.()} disabled={importing}>
                     {importing ? <RefreshCw size={16} className="loading-spinner" /> : <Database size={16} />}
-                    {t('cursor.import.localClient', '从本机 Cursor 导入')}
+                    {t('cursor.import.localClient', '从本机 Grok Build 导入')}
                   </button>
                   <div className="oauth-hint" style={{ margin: '8px 0 4px' }}>{t('common.shared.import.orJson', '或从 JSON 文件导入')}</div>
                   <input ref={importFileInputRef} type="file" accept="application/json" style={{ display: 'none' }}

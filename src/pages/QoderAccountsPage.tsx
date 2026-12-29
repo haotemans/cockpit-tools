@@ -9,6 +9,7 @@ import { AccountCard, AccountCardMeta, AccountTags } from '../components/platfor
 import { ExternalAuthorizationAction } from '../components/authorization/ExternalAuthorizationAction';
 import { AccountOverviewToolbar } from '../components/AccountOverviewToolbar';
 import { ProviderAccountProxyButton } from '../components/codex/ProviderAccountProxyButton';
+import { QuickActions } from '../components/quick-actions/QuickActions';
 import { ResponsiveDisclosure } from '../components/ResponsiveDisclosure';
 import { containsWithScrollbar } from '../utils/scrollbarContainment';
 import { useDurableUiBooleanSetting } from '../hooks/useDurableUiSetting';
@@ -257,7 +258,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
         )
       : 'desc',
   );
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelected] = useState<Set<string>>(new Set());
   const grouping = usePlatformAccountGroups(platformId, () => setSelected(new Set()));
   const [showAddModal, setShowAddModal] = useState(false);
   const [addTab, setAddTab] = useState<'oauth' | 'token' | 'import'>('import');
@@ -644,6 +645,18 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
   }, [filteredAccounts, groupByTag, tagFilter]);
 
   const filteredIds = useMemo(() => filteredAccounts.map((item) => item.id), [filteredAccounts]);
+  const selected = useMemo(() => {
+    if (selectedIds.size === 0) return selectedIds;
+    const matchingIds = new Set(filteredIds);
+    const matchingSelection = new Set([...selectedIds].filter((id) => matchingIds.has(id)));
+    return matchingSelection.size === selectedIds.size ? selectedIds : matchingSelection;
+  }, [filteredIds, selectedIds]);
+
+  useEffect(() => {
+    if (selected !== selectedIds) {
+      setSelected((current) => (current === selectedIds ? selected : current));
+    }
+  }, [selected, selectedIds]);
   const pagination = usePagination({
     items: filteredAccounts,
     storageKey: buildPaginationPageSizeStorageKey(region === 'cn' ? 'Qoder CN' : 'Qoder'),
@@ -1419,7 +1432,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
 
             <div className="card-footer">
               <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} refreshAt={account.usage_updated_at} createdAt={account.created_at} formatDate={formatDateTime} />
-              <CardCommands className="card-actions">
+              <CardCommands platform={platformId} className="card-actions">
                 <button
                   className="card-action-btn success"
                   data-guide-use={account.id} onClick={() => void handleSwitch(account.id)}
@@ -1428,7 +1441,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   {isInjecting ? <RotateCw size={14} className="loading-spinner" /> : <Play size={14} />}
                 </button>
-                <button data-card-more
+                <button data-quick="tags"
                   className="card-action-btn"
                   onClick={() => setShowTagModal(account.id)}
                   title={t('accounts.tagButton', '编辑标签')}
@@ -1436,7 +1449,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   <Tag size={14} />
                 </button>
-                <button
+                <button data-quick="refresh"
                   className="card-action-btn"
                   onClick={() => void handleRefresh(account.id)}
                   title={t('common.refresh', '刷新')}
@@ -1444,7 +1457,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   <RefreshCw size={14} className={isRefreshing ? 'loading-spinner' : ''} />
                 </button>
-                <button data-card-more
+                <button data-quick="export"
                   className="card-action-btn export-btn"
                   onClick={() => void handleExportByIds([account.id], getQoderAccountDisplayEmail(account))}
                   title={t('accounts.actions.export', '导出')}
@@ -1452,7 +1465,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   <Upload size={14} />
                 </button>
-                <button data-card-more
+                <button data-quick="delete" data-quick-menu
                   className="card-action-btn danger"
                   onClick={() => void handleDeleteAccounts([account.id])}
                   title={t('accounts.actions.delete', '删除')}
@@ -1579,16 +1592,16 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   {isInjecting ? <RotateCw size={14} className="loading-spinner" /> : <Play size={14} />}
                 </button>
-                <button
-                  className="action-btn"
-                  onClick={() => void handleRefresh(account.id)}
-                  title={t('common.refresh', '刷新')}
-                  disabled={isRefreshing || isInjecting || deleting}
-                >
-                  <RefreshCw size={14} className={isRefreshing ? 'loading-spinner' : ''} />
-                </button>
-                <ResponsiveDisclosure variant="row">
-                  <button
+                <QuickActions variant="row" scope={`${platformId}.row`}>
+                  <button data-quick="refresh"
+                    className="action-btn"
+                    onClick={() => void handleRefresh(account.id)}
+                    title={t('common.refresh', '刷新')}
+                    disabled={isRefreshing || isInjecting || deleting}
+                  >
+                    <RefreshCw size={14} className={isRefreshing ? 'loading-spinner' : ''} />
+                  </button>
+                  <button data-quick="tags"
                     className="action-btn"
                     onClick={() => setShowTagModal(account.id)}
                     title={t('accounts.tagButton', '编辑标签')}
@@ -1596,7 +1609,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                   >
                     <Tag size={14} />
                   </button>
-                  <button
+                  <button data-quick="export"
                     className="action-btn"
                     onClick={() => void handleExportByIds([account.id], getQoderAccountDisplayEmail(account))}
                     title={t('accounts.actions.export', '导出')}
@@ -1604,7 +1617,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                   >
                     <Upload size={14} />
                   </button>
-                  <button
+                  <button data-quick="delete" data-quick-menu
                     className="action-btn danger"
                     onClick={() => void handleDeleteAccounts([account.id])}
                     title={t('accounts.actions.delete', '删除')}
@@ -1612,7 +1625,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                   >
                     <Trash2 size={14} />
                   </button>
-                </ResponsiveDisclosure>
+                </QuickActions>
               </div>
             </td>
           </tr>
@@ -1924,17 +1937,17 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
               <AccountGuide platform={platformId} ready={guideLoaded && !loading && !store.error}
                 accounts={accounts} currentId={currentAccountId} items={filteredAccounts} pagination={pagination}
                 open={showAddModal} close={() => setShowAddModal(false)} busy={addStatus === 'loading'} />
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={() => void handleRefreshAll()}
-                disabled={refreshingAll || accounts.length === 0}
-                title={t('accounts.actions.refreshAll', '刷新全部')}
-              >
-                <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
-              </button>
-              <ResponsiveDisclosure>
+              <QuickActions variant="toolbar" scope={`${platformId}.toolbar`}>
+                <button data-quick="refresh"
+                  className="btn btn-secondary icon-only"
+                  onClick={() => void handleRefreshAll()}
+                  disabled={refreshingAll || accounts.length === 0}
+                  title={t('accounts.actions.refreshAll', '刷新全部')}
+                >
+                  <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
+                </button>
                 {region === 'cn' && (
-                  <button
+                  <button data-quick="check-in"
                     className="btn btn-secondary icon-only"
                     onClick={() => setShowCheckinModal(true)}
                     disabled={accounts.length === 0}
@@ -1944,7 +1957,7 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                     <CalendarCheck size={14} />
                   </button>
                 )}
-                <button
+                <button data-quick="privacy"
                   className="btn btn-secondary icon-only"
                   onClick={togglePrivacyMode}
                   title={
@@ -1955,14 +1968,14 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
-                <button
+                <button data-quick="import"
                   className="btn btn-secondary icon-only"
                   onClick={() => openAddModal('token')}
                   title={t('common.shared.import.label', '导入')}
                 >
                   <Download size={14} />
                 </button>
-                <button
+                <button data-quick="export"
                   className="btn btn-secondary export-btn icon-only"
                   onClick={() => void handleExportSelected()}
                   disabled={exportModal.preparing || exportModal.saving || filteredAccounts.length === 0}
@@ -1974,8 +1987,8 @@ export function QoderAccountsPage({ region = 'global' }: { region?: QoderRegion 
                 >
                   <Upload size={14} />
                 </button>
-                <QuickSettingsPopover type={region === 'cn' ? 'qoder_cn' : 'qoder'} />
-              </ResponsiveDisclosure>
+                <QuickSettingsPopover data-quick="settings" data-quick-label={t("nav.settings")} type={region === 'cn' ? 'qoder_cn' : 'qoder'} />
+              </QuickActions>
             </div>
           </AccountOverviewToolbar>
 

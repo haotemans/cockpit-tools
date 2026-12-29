@@ -8,6 +8,7 @@ import { CodexResetCreditExpiry } from '../components/CodexResetCreditExpiry';
 import * as codexService from "../services/codexService";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { type CodexAccountGroup } from "../services/codexAccountGroupService";
+import { supportsCodexQuotaRefresh } from "../utils/codexAutoRefreshPlanScope";
 import { hasCodexAccountStructure, hasCodexAccountName, isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexAgentIdentityAccount, isCodexNewApiAccount, isCodexTeamLikePlan } from "../types/codex";
 import { summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
@@ -520,6 +521,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       if (chatGptPlanSourceMemberIds(memberId, planOverview.accounts, localAccessAccountIdSet, accounts).length) {
         actions.push({
           id: "api-service-membership",
+          tone: "danger",
           label: t("codex.localAccess.removeAction", "移除 API 服务"),
           description: `${t("codex.localAccess.title", "API 服务")} · ${accountName}`,
           actionLabel: t("codex.localAccess.removeAction", "移除 API 服务"),
@@ -1586,10 +1588,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       async (group: CodexAccountGroup) => {
         const groupAccounts = resolveGroupAccounts(group);
         const targetIds = groupAccounts
-          .filter(
-            (account) =>
-              !isCodexApiKeyAccount(account) || isCodexNewApiAccount(account),
-          )
+          .filter(supportsCodexQuotaRefresh)
           .map((account) => account.id);
   
         if (targetIds.length === 0) {

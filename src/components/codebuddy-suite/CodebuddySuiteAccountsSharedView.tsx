@@ -9,6 +9,7 @@ import { ExternalAuthorizationAction } from '../authorization/ExternalAuthorizat
 import { AccountOverviewToolbar } from '../AccountOverviewToolbar';
 import { ProviderAccountProxyButton } from '../codex/ProviderAccountProxyButton';
 import { isProviderProxyPlatform } from '../../utils/proxyManagementNavigation';
+import { QuickActions } from '../quick-actions/QuickActions';
 import { ResponsiveDisclosure } from '../ResponsiveDisclosure';
 import { LaunchPathSettingsButton } from '../LaunchPathSettingsButton';
 import { useAccountsOverviewFilterState } from '../../hooks/useAccountsOverviewFilterState';
@@ -286,6 +287,7 @@ export function CodebuddySuiteAccountsSharedView<
     setSearchQuery,
     sortDirection,
     selected,
+    setSelected,
     toggleSelect,
     toggleSelectAll,
     tagFilter,
@@ -481,7 +483,7 @@ export function CodebuddySuiteAccountsSharedView<
   const quickReauth = platformKey === "workbuddy" && !!reauthTarget;
   const reauthLabel = reauthTarget ? maskAccountText(platformConfig.getDisplayEmail(reauthTarget)) : "";
 
-  const grouping = usePlatformAccountGroups(platformKey, () => toggleSelectAll(Array.from(selected)));
+  const grouping = usePlatformAccountGroups(platformKey, () => setSelected(new Set()));
 
   const orderedAccounts = sorting?.accounts ?? accounts;
   const dragHandle = sorting?.dragHandle;
@@ -812,7 +814,7 @@ export function CodebuddySuiteAccountsSharedView<
               refreshAt={getQuotaUpdatedAtMs(account)}
             />
             {platformConfig.renderCardFooterHint?.(account)}
-            <CardCommands label={onLaunchAccount ? t("instances.actions.start") : undefined} className="card-actions">
+            <CardCommands platform={platformKey} label={onLaunchAccount ? t("instances.actions.start") : undefined} className="card-actions">
               <button
                 className="card-action-btn success"
                 data-guide-use={account.id}
@@ -828,14 +830,14 @@ export function CodebuddySuiteAccountsSharedView<
                   <Play size={14} />
                 )}
               </button>
-              <button data-card-more
+              <button data-quick="tags"
                 className="card-action-btn"
                 onClick={() => openTagModal(account.id)}
                 title={t("accounts.editTags", "编辑标签")}
               >
                 <Tag size={14} />
               </button>
-              <button
+              <button data-quick="refresh"
                 className="card-action-btn"
                 onClick={() => handleRefresh(account.id)}
                 disabled={refreshing === account.id}
@@ -846,7 +848,7 @@ export function CodebuddySuiteAccountsSharedView<
                   className={refreshing === account.id ? "loading-spinner" : ""}
                 />
               </button>
-              <button data-card-more
+              <button data-quick="export"
                 className="card-action-btn export-btn"
                 onClick={() => handleExportByIds([account.id])}
                 title={t("common.shared.export.title", "导出")}
@@ -854,7 +856,7 @@ export function CodebuddySuiteAccountsSharedView<
                 <Upload size={14} />
               </button>
               {handleOpenWebview && (
-                <button
+                <button data-quick="web-session"
                   className="card-action-btn"
                   onClick={() => handleOpenWebview(account.id)}
                   disabled={webviewing === account.id}
@@ -868,7 +870,7 @@ export function CodebuddySuiteAccountsSharedView<
                 </button>
               )}
               {platformConfig.renderCardActionExtra?.(account)}
-              <button data-card-more
+              <button data-quick="delete" data-quick-menu
                 className="card-action-btn danger"
                 onClick={() => handleDelete(account.id)}
                 title={t("common.delete", "删除")}
@@ -958,26 +960,26 @@ export function CodebuddySuiteAccountsSharedView<
                   <Play size={14} />
                 )}
               </button>
-              <button
-                className="action-btn"
-                onClick={() => handleRefresh(account.id)}
-                disabled={refreshing === account.id}
-                title={t("common.shared.refreshQuota", "刷新")}
-              >
-                <RotateCw
-                  size={14}
-                  className={refreshing === account.id ? "loading-spinner" : ""}
-                />
-              </button>
-              <ResponsiveDisclosure variant="row">
-                <button
+              <QuickActions variant="row" scope={`${platformKey}.row`}>
+                <button data-quick="refresh"
+                  className="action-btn"
+                  onClick={() => handleRefresh(account.id)}
+                  disabled={refreshing === account.id}
+                  title={t("common.shared.refreshQuota", "刷新")}
+                >
+                  <RotateCw
+                    size={14}
+                    className={refreshing === account.id ? "loading-spinner" : ""}
+                  />
+                </button>
+                <button data-quick="tags"
                   className="action-btn"
                   onClick={() => openTagModal(account.id)}
                   title={t("accounts.editTags", "编辑标签")}
                 >
                   <Tag size={14} />
                 </button>
-                <button
+                <button data-quick="export"
                   className="action-btn"
                   onClick={() => handleExportByIds([account.id])}
                   title={t("common.shared.export.title", "导出")}
@@ -985,7 +987,7 @@ export function CodebuddySuiteAccountsSharedView<
                   <Upload size={14} />
                 </button>
                 {handleOpenWebview && (
-                  <button
+                  <button data-quick="web-session"
                     className="action-btn"
                     onClick={() => handleOpenWebview(account.id)}
                     disabled={webviewing === account.id}
@@ -999,14 +1001,14 @@ export function CodebuddySuiteAccountsSharedView<
                   </button>
                 )}
                 {platformConfig.renderCardActionExtra?.(account)}
-                <button
+                <button data-quick="delete" data-quick-menu
                   className="action-btn danger"
                   onClick={() => handleDelete(account.id)}
                   title={t("common.delete", "删除")}
                 >
                   <Trash2 size={14} />
                 </button>
-              </ResponsiveDisclosure>
+              </QuickActions>
             </div>
           </td>
         </tr>
@@ -1152,20 +1154,20 @@ export function CodebuddySuiteAccountsSharedView<
           {page.guidePlatform && <AccountGuide platform={page.guidePlatform} ready={page.guideReady}
             accounts={accounts} currentId={currentAccountId} items={filteredAccounts} pagination={pagination}
             open={showAddModal} close={closeAddModal} busy={addStatus === 'loading'} />}
-          <button
-            className="btn btn-secondary icon-only"
-            onClick={handleRefreshAll}
-            disabled={refreshingAll || accounts.length === 0}
-            title={t("common.shared.refreshAll", "刷新全部")}
-          >
-            <RefreshCw
-              size={14}
-              className={refreshingAll ? "loading-spinner" : ""}
-            />
-          </button>
-          <ResponsiveDisclosure>
+          <QuickActions variant="toolbar" scope={`${platformKey}.toolbar`}>
+            <button data-quick="refresh"
+              className="btn btn-secondary icon-only"
+              onClick={handleRefreshAll}
+              disabled={refreshingAll || accounts.length === 0}
+              title={t("common.shared.refreshAll", "刷新全部")}
+            >
+              <RefreshCw
+                size={14}
+                className={refreshingAll ? "loading-spinner" : ""}
+              />
+            </button>
             {platformConfig.onBatchProbe && (
-              <button
+              <button data-quick="probe"
                 type="button"
                 className="btn btn-secondary icon-only"
                 title={t("workbuddy.modelProbe.title")}
@@ -1177,7 +1179,7 @@ export function CodebuddySuiteAccountsSharedView<
               </button>
             )}
             {accountSync && (
-              <button
+              <button data-quick="sync"
                 className="btn btn-secondary icon-only"
                 onClick={() => setShowSyncConfirm(true)}
                 disabled={syncing || accounts.length === 0}
@@ -1192,7 +1194,7 @@ export function CodebuddySuiteAccountsSharedView<
               </button>
             )}
             {CheckinModal && (
-              <button
+              <button data-quick="check-in"
                 className="btn btn-secondary icon-only"
                 onClick={() => setShowCheckinModal(true)}
                 disabled={accounts.length === 0}
@@ -1204,7 +1206,7 @@ export function CodebuddySuiteAccountsSharedView<
                 <CalendarCheck size={14} />
               </button>
             )}
-            <button
+            <button data-quick="privacy"
               className="btn btn-secondary icon-only"
               onClick={togglePrivacyMode}
               title={
@@ -1215,7 +1217,7 @@ export function CodebuddySuiteAccountsSharedView<
             >
               {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
-            <button
+            <button data-quick="import"
               className="btn btn-secondary icon-only"
               onClick={() => openAddModal("token")}
               disabled={importing}
@@ -1223,7 +1225,7 @@ export function CodebuddySuiteAccountsSharedView<
             >
               <Download size={14} />
             </button>
-            <button
+            <button data-quick="export"
               className="btn btn-secondary export-btn icon-only"
               onClick={() => void handleExport(filteredIds)}
               disabled={exporting || filteredIds.length === 0}
@@ -1236,12 +1238,12 @@ export function CodebuddySuiteAccountsSharedView<
               <Upload size={14} />
             </button>
             {platformConfig.quickSettingsType && (
-              <QuickSettingsPopover type={platformConfig.quickSettingsType} />
+              <QuickSettingsPopover data-quick="settings" data-quick-label={t("nav.settings")} type={platformConfig.quickSettingsType} />
             )}
             {platformConfig.accountPlatformKey === 'workbuddy_ai' && (
-              <LaunchPathSettingsButton app="workbuddy_ai" iconOnly />
+              <LaunchPathSettingsButton data-quick="path" data-quick-label={t("common.quickActions.path")} app="workbuddy_ai" iconOnly />
             )}
-          </ResponsiveDisclosure>
+          </QuickActions>
         </div>
       </AccountOverviewToolbar>
 
@@ -1255,7 +1257,7 @@ export function CodebuddySuiteAccountsSharedView<
           hasSelectedInScope={paginatedIds.some((id) => selected.has(id))}
           disabled={paginatedIds.length === 0}
           onToggleSelectAll={() => toggleSelectAll(paginatedIds)}
-          onClearSelection={() => toggleSelectAll(Array.from(selected))}
+          onClearSelection={() => setSelected(new Set())}
           grouping={grouping}
           accounts={accounts}
           selectedIds={Array.from(selected)}

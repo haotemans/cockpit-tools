@@ -186,11 +186,12 @@ export function useSideNavEntries() {
     return {
       platformGroups,
       pins,
+      dashboardEntries: remoteSidebarEntries,
       catalogEntries: remoteSidebarEntries,
       sidebarMenuEntries: remoteSidebarEntries,
       moreMenuEntries: [],
     };
   }
 
-  return { platformGroups, pins, catalogEntries: orderedEntriesWithChildren, sidebarMenuEntries, moreMenuEntries };
+  return { platformGroups, pins, dashboardEntries: orderedEntries, catalogEntries: orderedEntriesWithChildren, sidebarMenuEntries, moreMenuEntries };
 }

@@ -30,9 +30,13 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation } from 'react-i18next';
 import { FolderOpen, RefreshCw } from 'lucide-react';
 import { WorkspaceProvider, WorkspacePreferenceNotice, useWorkspace } from './components/workspace/WorkspaceProvider';
+import { InterfaceLayoutDialog } from './components/layout/InterfaceLayoutDialog';
+import { InterfaceLayoutProvider, useInterfaceLayout } from './components/layout/InterfaceLayout';
+import { ClassicSideNav, useClassicSidebar } from './components/layout/ClassicSideNav';
 import { WorkspaceNav } from './components/workspace/WorkspaceNav';
 import { WorkspaceTools } from './components/workspace/WorkspaceTools';
 import './components/workspace/workspace.css';
+import './components/layout/InterfaceLayout.css';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
 import { AntigravityRecoveryDialog } from './components/antigravity/AntigravityRecoveryDialog';
@@ -50,8 +54,11 @@ import {
 } from './stores/useRemoteEnvironmentStore';
 import type { QuickSettingsType } from './components/QuickSettingsPopover';
 import type { LogViewerMode } from './components/LogViewerModal';
+import { useCodexPageMounts } from './hooks/useCodexPageMounts';
 import { useMainWindowNavigation } from './hooks/useMainWindowNavigation';
 import { isPageAvailable, type Page } from './types/navigation';
+import { isPlatformAvailable } from './types/platform';
+import { isPrivacyModeEnabledByDefault, maskSensitiveValue } from './utils/privacy';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { listenForCodebuddyRateLimitQueries } from './utils/workbuddyLogLimits';
 import { useCodexQuotaSync } from './hooks/useCodexQuotaSync';
@@ -59,6 +66,8 @@ import { useCodebuddyCnAccountSync } from './hooks/useCodebuddyCnAccountSync';
 import { useEasterEggTrigger } from './hooks/useEasterEggTrigger';
 import { useGlobalModal } from './hooks/useGlobalModal';
 import { localizedVersionJump } from './i18n';
+import { useGlobalModalStore } from './stores/useGlobalModalStore';
+import { isRecentCodexSwitch } from './utils/codexDesktopLogin';
 import { refreshAfterAntigravityDeletion, useAccountStore } from './stores/useAccountStore';
 import { useCodexAccountStore } from './stores/useCodexAccountStore';
 import { useClaudeAccountStore } from './stores/useClaudeAccountStore';
@@ -453,15 +462,18 @@ type WakeupTaskResultPayload = {
 
 type QuotaAlertPayload = {
   platform?: string;
-  current_account_id: string;
-  current_email: string;
-  threshold: number;
+  current_account_id?: string;
+  current_email?: string;
+  accountId?: string;
+  email?: string;
+  message?: string;
+  threshold?: number;
   threshold_display?: string | null;
-  lowest_percentage: number;
-  low_models: string[];
+  lowest_percentage?: number;
+  low_models?: string[];
   recommended_account_id?: string | null;
   recommended_email?: string | null;
-  triggered_at: number;
+  triggered_at?: number;
 };
 
 type QuotaAlertPlatform =
@@ -562,6 +574,8 @@ function normalizeQuotaAlertPlatform(platform: string | undefined): QuotaAlertPl
     case 'trae-solo-cn':
     case 'trae_solo_cn':
       return 'trae';
+    case 'workbuddy':
+      return 'workbuddy';
     case 'workbuddy_ai':
       return 'workbuddy_ai';
     case 'minimaxcode':
@@ -589,19 +603,21 @@ function getQuotaAlertPlatformLabel(
     case 'kiro':
       return 'Kiro';
     case 'cursor':
-      return 'Cursor';
+      return t('nav.cursor', 'Grok Build');
     case 'grok':
       return 'Grok CLI';
     case 'codebuddy':
       return 'CodeBuddy';
     case 'codebuddy_cn':
-      return t('nav.codebuddyCn', 'CodeBuddy CN');
+      return t('nav.codebuddyCn', 'WorkBuddy Code CN');
     case 'qoder':
       return t('nav.qoder', 'Qoder');
     case 'qoder_cn':
       return t('nav.qoderCn', 'Qoder CN');
     case 'trae':
       return t('nav.trae', 'Trae');
+    case 'workbuddy':
+      return t('nav.workbuddy', 'WorkBuddy');
     case 'workbuddy_ai':
       return t('nav.workbuddyAi', 'WorkBuddy AI');
     case 'minimaxcode':
@@ -727,6 +743,7 @@ function MainApp() {
   const { t, i18n } = useTranslation();
   const isLinux = /^linux\b/i.test(navigator.platform);
   const { view: workspaceView } = useWorkspace();
+  const { classic, showChoice: showLayoutChoice, initialize: initializeLayout } = useInterfaceLayout();
   const [narrowWindow, setNarrowWindow] = useState(() => window.matchMedia('(max-width: 1040px)').matches);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 1040px)');
@@ -752,6 +769,11 @@ function MainApp() {
     } catch {}
     return 'dashboard';
   });
+  const sidebar = useClassicSidebar(narrowWindow);
+  const sharedDetail = page === 'settings' || page === 'antigravity-usage' || page === 'antigravity-forecast'
+    || page === 'codex-api-service' || page === 'manual' || page === 'mcp-manager' || page === 'skills-manager'
+    || page === '2fa' || (page === 'dashboard' && workspaceView !== 'home');
+  const shell = classic ? sidebar.className + (sharedDetail ? ' workspace-shell' : '') : 'workspace-shell';
   const applyStartupPreference = useCallback((preference?: string) => {
     const preferred = normalizeStartupPagePreference(preference);
     const antigravityTarget = resolveAntigravityStartupTarget(preference);
@@ -759,23 +781,7 @@ function MainApp() {
     if (preferred !== 'last') setCurrentPage(preferred);
   }, []);
   const setPage = useMainWindowNavigation(setCurrentPage, applyStartupPreference);
-  const isCodexSuitePage = page === 'codex' || page === 'codex-api-service';
-  const [codexSuiteKeepAlive, setCodexSuiteKeepAlive] = useState(isCodexSuitePage);
-  const shouldMountCodexSuite = isCodexSuitePage || codexSuiteKeepAlive;
-
-  useEffect(() => {
-    if (isCodexSuitePage) {
-      setCodexSuiteKeepAlive(true);
-    }
-  }, [isCodexSuitePage]);
-
-  useEffect(() => {
-    const ensureMounted = () => setCodexSuiteKeepAlive(true);
-    window.addEventListener('codex-suite-ensure-mounted', ensureMounted);
-    return () => {
-      window.removeEventListener('codex-suite-ensure-mounted', ensureMounted);
-    };
-  }, []);
+  const { accounts: mountCodexAccounts, service: mountCodexService } = useCodexPageMounts(page);
 
   useEffect(() => {
     void import('./services/mfaRecoveryService')
@@ -1333,13 +1339,14 @@ function MainApp() {
         if (cancelled) {
           return;
         }
+        initializeLayout(settings?.last_run_version);
         applyUpdateReminderPreference(settings?.remind_on_update ?? true, preferenceRevision);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [applyUpdateReminderPreference]);
+  }, [applyUpdateReminderPreference, initializeLayout]);
 
   useEffect(() => {
     const handleUpdateReminderChanged = (event: Event) => {
@@ -2528,6 +2535,7 @@ function MainApp() {
           `[StartupPerf][VersionJump] check_version_jump completed in ${(performance.now() - versionJumpInvokeStartedAt).toFixed(2)}ms; hasJump=${Boolean(jumpInfo)}`,
         );
         if (jumpInfo) {
+          initializeLayout(jumpInfo.previous_version);
           console.log('[App] Version jump detected:', jumpInfo.previous_version, '->', jumpInfo.current_version);
           (
             window as Window & {
@@ -2556,23 +2564,50 @@ function MainApp() {
 
     const timer = setTimeout(detectVersionJump, 1000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [initializeLayout]);
+
+  useEffect(() => {
+    return subscribeTauriEvent<string>('codex:desktop-login-mismatch', ({ payload }) => {
+      if (useGlobalModalStore.getState().visible ||
+          !isRecentCodexSwitch(useCodexAccountStore.getState().currentAccount, payload)) return;
+      showModal({
+        title: t('codex.switchProgress.desktopMismatch'),
+        description: t('codex.switchProgress.desktopMismatchHint'),
+        width: 'sm',
+        actions: [{ id: 'close', label: t('common.close'), variant: 'primary' }],
+      });
+    });
+  }, [showModal, t]);
 
   useEffect(() => {
     return subscribeTauriEvent<QuotaAlertPayload>('quota:alert', (event) => {
       const payload = event.payload;
-      if (!payload || !payload.current_account_id) {
+      const currentAccountId = payload?.current_account_id || payload?.accountId;
+      if (!payload || !currentAccountId) {
         return;
       }
 
+      const privacyMode = isPrivacyModeEnabledByDefault();
       const platform = normalizeQuotaAlertPlatform(payload.platform);
       const platformLabel = getQuotaAlertPlatformLabel(platform, t);
+      const currentEmail = payload.current_email || payload.email || '';
+      const maskedCurrentEmail = maskSensitiveValue(currentEmail, privacyMode);
+      const maskedRecommendedEmail = payload.recommended_email
+        ? maskSensitiveValue(payload.recommended_email, privacyMode)
+        : '';
       const hasRecommendation = Boolean(payload.recommended_account_id && payload.recommended_email);
-      const lowQuotaItemsText = payload.low_models.length > 0
-        ? payload.low_models.join(', ')
-        : platform === 'grok'
-          ? t('grok.quotaAlert.unknownItem', '未知配额项')
-          : t('quotaAlert.modal.unknownModel', '未知模型');
+      const lowModels = Array.isArray(payload.low_models) ? payload.low_models : [];
+      const lowQuotaItemsText = lowModels.length > 0
+        ? lowModels.join(', ')
+        : payload.message
+          || (platform === 'grok'
+            ? t('grok.quotaAlert.unknownItem', '未知配额项')
+            : t('quotaAlert.modal.unknownModel', '未知模型'));
+      const thresholdText = payload.threshold_display
+        || (payload.threshold != null ? `${payload.threshold}%` : '—');
+      const lowestText = payload.lowest_percentage != null
+        ? `${payload.lowest_percentage}%`
+        : '—';
 
       showModal({
         title: t('quotaAlert.modal.title', '配额预警'),
@@ -2589,15 +2624,15 @@ function MainApp() {
             </div>
             <div className="quota-alert-modal-row">
               <span>{t('quotaAlert.modal.account', '当前账号')}</span>
-              <strong>{payload.current_email}</strong>
+              <strong>{maskedCurrentEmail}</strong>
             </div>
             <div className="quota-alert-modal-row">
               <span>{t('quotaAlert.modal.threshold', '预警阈值')}</span>
-              <strong>{payload.threshold_display || `${payload.threshold}%`}</strong>
+              <strong>{thresholdText}</strong>
             </div>
             <div className="quota-alert-modal-row">
               <span>{t('quotaAlert.modal.lowest', '当前最低')}</span>
-              <strong>{payload.lowest_percentage}%</strong>
+              <strong>{lowestText}</strong>
             </div>
             <div className="quota-alert-modal-row quota-alert-modal-row--stack">
               <span>
@@ -2610,7 +2645,7 @@ function MainApp() {
             <div className="quota-alert-modal-row">
               <span>{t('quotaAlert.modal.recommended', '建议切换')}</span>
               <strong>
-                {payload.recommended_email || t('quotaAlert.modal.noRecommendation', '暂无可切换账号')}
+                {maskedRecommendedEmail || t('quotaAlert.modal.noRecommendation', '暂无可切换账号')}
               </strong>
             </div>
           </div>
@@ -2634,7 +2669,7 @@ function MainApp() {
             ? [{
                 id: 'quota-alert-switch',
                 label: t('quotaAlert.modal.switchNow', '快捷切号到 {{email}}', {
-                  email: payload.recommended_email as string,
+                  email: maskedRecommendedEmail,
                 }),
                 variant: 'primary' as const,
                 autoClose: false,
@@ -2779,7 +2814,7 @@ function MainApp() {
       },
       {
         command: 'refresh_all_cursor_tokens',
-        errorMessage: 'Failed to refresh Cursor:',
+        errorMessage: 'Failed to refresh Grok Build:',
       },
       {
         command: 'refresh_all_grok_accounts',
@@ -2791,7 +2826,7 @@ function MainApp() {
       },
       {
         command: 'refresh_all_codebuddy_cn_tokens',
-        errorMessage: 'Failed to refresh CodeBuddy CN:',
+        errorMessage: 'Failed to refresh WorkBuddy Code CN:',
       },
       {
         command: 'refresh_all_qoder_tokens',
@@ -2813,6 +2848,24 @@ function MainApp() {
         command: 'refresh_all_trae_tokens',
         errorMessage: 'Failed to refresh Trae:',
       },
+      {
+        command: 'refresh_all_workbuddy_tokens',
+        errorMessage: 'Failed to refresh WorkBuddy:',
+      },
+      {
+        command: 'refresh_all_workbuddy_ai_tokens',
+        errorMessage: 'Failed to refresh WorkBuddy AI:',
+      },
+      {
+        command: 'refresh_all_minimax_code_tokens',
+        errorMessage: 'Failed to refresh MiniMax Code:',
+      },
+      ...(isPlatformAvailable('gemini_desktop')
+        ? [{
+            command: 'refresh_all_gemini_desktop_accounts',
+            errorMessage: 'Failed to refresh Gemini Desktop:',
+          }]
+        : []),
       {
         command: 'refresh_all_zed_tokens',
         errorMessage: 'Failed to refresh Zed:',
@@ -3155,7 +3208,8 @@ function MainApp() {
     if (payload?.platformId === 'antigravity' && payload.reason === 'wakeup-quota-refresh') {
       void useAccountStore.getState().fetchAccounts({ background: true });
     }
-    if (payload?.platformId === 'codex' && payload.reason === 'model-catalog-refresh') {
+    if (payload?.platformId === 'codex' &&
+        (payload.reason === 'model-catalog-refresh' || payload.reason === 'account-pins')) {
       void useCodexAccountStore.getState().fetchAccounts();
     }
   }), []);
@@ -3268,7 +3322,7 @@ function MainApp() {
   return (
     <div
       dir={i18n.dir()}
-      className={`app-container${isWindowsPlatform() ? ' app-container-windows' : ''}${isLinux ? ' app-container-linux' : ''} workspace-shell`}
+      className={`app-container${isWindowsPlatform() ? ' app-container-windows' : ''}${isLinux ? ' app-container-linux' : ''} ${shell}`}
     >
       <AppBackground />
       <ClientInitializationStatus />
@@ -3300,8 +3354,9 @@ function MainApp() {
         </Suspense>
         </div>
       )}
+      {showLayoutChoice && !showUpdateNotification && <InterfaceLayoutDialog />}
       {/* 版本跳跃通知（更新后首次启动） */}
-      {versionJumpInfo && (
+      {versionJumpInfo && !showLayoutChoice && (
         <Suspense fallback={null}>
           {showVersionJumpNotification && (
             <VersionJumpNotification
@@ -3529,6 +3584,17 @@ function MainApp() {
       )}
 
       <WorkspaceNav
+        pauseWelcome={showUpdateNotification || showVersionJumpNotification}
+        classicNav={classic ? <ClassicSideNav
+          page={page} setPage={setPage} onOpenPlatformLayout={openPlatformLayoutModal}
+          classicCollapsed={sidebar.collapsed} onToggleClassicCollapsed={sidebar.toggle}
+          isClassicLayout={sidebar.expandedLayout}
+          easterEggClickCount={easterEggClickCount} onEasterEggTriggerClick={handleBreakoutEntryTriggerClick}
+          hasBreakoutSession={hasBreakoutSession}
+          updateActionState={updateAction.state} updateProgress={updateAction.progress}
+          onUpdateActionClick={handleQuickUpdateActionClick} updateRemindersEnabled={updateRemindersEnabled}
+          onOpenLogViewer={() => setLogViewerMode('expanded')}
+        /> : null}
         narrowWindow={narrowWindow}
         page={page}
         setPage={setPage}
@@ -3594,8 +3660,8 @@ function MainApp() {
           <VisibleBootPage when={page === 'antigravity-forecast'}>
             <AntigravityQuotaForecastPage onNavigate={setPage} />
           </VisibleBootPage>
-          {/* Codex suite: keep both pages mounted after first visit to avoid empty flash when switching. */}
-          {shouldMountCodexSuite && (
+          {/* Keep each controller's drafts only after that page has actually been requested. */}
+          {mountCodexAccounts && (
             <Suspense fallback={page === 'codex' ? suspenseFallback : null}>
               <div
                 className="app-page-keep-alive"
@@ -3607,7 +3673,7 @@ function MainApp() {
               </div>
             </Suspense>
           )}
-          {shouldMountCodexSuite && (
+          {mountCodexService && (
             <Suspense fallback={page === 'codex-api-service' ? suspenseFallback : null}>
               <div
                 className="app-page-keep-alive"
@@ -3725,7 +3791,7 @@ function App() {
   const windowLabel = getCurrentWindow().label;
   const floating = windowLabel === 'floating-card' || windowLabel.startsWith('instance-floating-card-');
   return <>
-    {floating ? <Suspense fallback={null}><FloatingCardWindow /></Suspense> : <WorkspaceProvider><MainApp /></WorkspaceProvider>}
+    {floating ? <Suspense fallback={null}><FloatingCardWindow /></Suspense> : <InterfaceLayoutProvider><WorkspaceProvider><MainApp /></WorkspaceProvider></InterfaceLayoutProvider>}
     <CodexPathRecoveryDialog />
   </>;
 }

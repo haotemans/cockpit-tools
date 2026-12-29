@@ -1,7 +1,7 @@
 import { useDialogControls } from '../hooks/useDialogControls';
 import { ServiceBrief, ServiceUsage, ModelList, KeyIndex } from '../components/workspace/features/ServiceActivity';
 import { WorkspaceProtocolExample } from '../components/workspace/WorkspaceProtocolExample';
-import { ResponsiveDisclosure } from '../components/ResponsiveDisclosure';
+import { QuickActions } from '../components/quick-actions/QuickActions';
 import { CodexKeyMonthlyTokenAlert } from '../components/codex/CodexKeyMonthlyTokenAlert';
 import { CodexClaudeCodeSettings } from "../components/codex/CodexClaudeCodeSettings";
 import { CodexApiModelRefreshButton } from "../components/codex/CodexApiModelRefreshButton";
@@ -18,6 +18,7 @@ import { formatAccountPoolHealthDetail, summarizeAccountPoolHealth } from "../co
 import { CodexPoolAccountCard } from "../components/codex/CodexPoolAccountCard";
 import { CodexPoolAccountConcurrency } from "../components/codex/CodexPoolAccountConcurrency";
 import { CodexLargeUploadQueue } from "../components/codex/CodexLargeUploadQueue";
+import { CodexAcpSessions } from "../components/codex/CodexAcpSessions";
 import { CodexPoolQuotaFloor } from "../components/codex/CodexPoolQuotaFloor";
 import { CodexModelPriceEditor } from "../components/codex/CodexModelPriceEditor";
 import { CodexPoolMemberSpeed } from "../components/codex/CodexPoolMemberSpeed";
@@ -307,13 +308,13 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
   const rulesDialog = useDialogControls(accountModelRulesOpen, handleCloseAccountModelRules);
   const mappingDialog = useDialogControls(accountModelMappingsOpen, handleCloseAccountModelMappings);
   const [routing, setRouting] = useState(false);
-  const predictions = useCodexPredictionRules(activeTab === 'accounts');
+  const predictions = useCodexPredictionRules(props.active && activeTab === 'accounts');
   const poolMemberIds = useMemo(() => new Set(collection?.accountIds), [collection?.accountIds]);
   const planGrants = useChatGptPlanOverview(collection?.accountIds, collection?.officialAccountBindings);
   const displayMemberAccounts = useMemo(() => codexServiceDisplayRows(memberAccounts), [memberAccounts]);
   const [overloadAccount, setOverloadAccount] = useState<{ id: string; name: string } | null>(null);
-  const overload = useCodexOverloadCounts(statsTimeRange.startAt, statsTimeRange.endAt, activeTab === "accounts" ||
-    (activeTab === "logs" && statsLogTab === "accounts"));
+  const overload = useCodexOverloadCounts(statsTimeRange.startAt, statsTimeRange.endAt, props.active && (activeTab === "accounts" ||
+    (activeTab === "logs" && statsLogTab === "accounts")));
   const showOverloadHistory = (id: string, name: string) => {
     setOverloadAccount({ id, name });
     setStatsLogTab("logs");
@@ -424,8 +425,8 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
             </div>
           </div>
           <div className="codex-api-service-hero-actions">
-            <ResponsiveDisclosure>
-              {(activeTab !== "logs") && <button
+            <QuickActions variant="tools" scope="codex.api-service.tools">
+              {(activeTab !== "logs") && <button data-quick="refresh"
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => void reloadState()}
@@ -434,7 +435,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                 <RefreshCw size={14} />
                 {t("codex.localAccess.refreshStats", "刷新统计")}
               </button>}
-              <button
+              <button data-quick="restart"
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => void handleRestartSidecar()}
@@ -447,7 +448,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                 />
                 {t("codex.localAccess.restartAction")}
               </button>
-              <button
+              <button data-quick="test"
                 type="button"
                 className="btn btn-secondary"
                 onClick={handleOpenTestDialog}
@@ -465,7 +466,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                 />
                 {t("codex.localAccess.testAction", "测试")}
               </button>
-            </ResponsiveDisclosure>
+            </QuickActions>
             <button
               type="button"
               className={`btn ${apiServiceIsCurrent ? "btn-secondary" : "btn-primary"}`}
@@ -1704,7 +1705,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                               <CodexPoolQuotaFloor disabled={busy} value={collection.accountQuotaFloors?.[account.id]}
                                 onSave={async (value) => setState(await codexLocalAccessService.updateCodexLocalAccessAccountQuotaFloor(account.id, value))} />
                             )}
-                            <CodexPoolAccountConcurrency disabled={busy} value={collection.accountConcurrencyLimits?.[account.id] ?? null}
+                            <CodexPoolAccountConcurrency disabled={busy} globalLimit={collection.maxAccountConcurrency} value={collection.accountConcurrencyLimits?.[account.id] ?? null}
                               onSave={async (value) => setState(await codexLocalAccessService.updateCodexLocalAccessAccountConcurrencyLimit(account.id, value))} />
                           </>
                         )}
@@ -1721,15 +1722,20 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                   <Route size={16} />
                   {t("codex.apiService.routing.optionsTitle", "调度选项")}
                 </h2>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => void handleSaveRoutingOptions()}
-                  disabled={busy || routingSaving || !collection}
-                >
-                  <Check size={14} />
-                  {t("codex.apiService.routing.saveOptions", "保存选项")}
-                </button>
+                <div className="codex-api-service-head-actions">
+                  {props.active && routing && collection?.gatewayMode === "native" && (
+                    <CodexAcpSessions disabled={busy || routingSaving} waitMs={collection.accountConcurrencyWaitMs} />
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => void handleSaveRoutingOptions()}
+                    disabled={busy || routingSaving || !collection}
+                  >
+                    <Check size={14} />
+                    {t("codex.apiService.routing.saveOptions", "保存选项")}
+                  </button>
+                </div>
               </div>
               <div className="codex-api-service-config-list codex-api-service-routing-form">
                 <label>
@@ -2053,7 +2059,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
           </div>
         )}
 
-        {activeTab === "logs" && (
+        {props.active && activeTab === "logs" && (
           <section className="codex-api-service-panel">
             <div className="codex-api-service-panel-head codex-api-service-log-panel-head">
               <div
@@ -2122,7 +2128,7 @@ export function CodexApiServiceView(props: CodexApiServiceViewProps) {
                     accountId={overloadAccount.id} accountName={maskAccountText(overloadAccount.name)}
                     startAt={statsTimeRange.startAt} endAt={statsTimeRange.endAt}
                     onClose={() => setOverloadAccount(null)} />
-                : <CodexApiRequestLogs {...props} />
+                : <CodexApiRequestLogs {...props} onOpenRouting={() => { setRouting(true); setActiveTab("accounts"); }} />
             )}
           </section>
         )}

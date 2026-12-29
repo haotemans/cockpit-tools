@@ -1,3 +1,4 @@
+import { InterfaceLayoutSetting } from '../../components/layout/InterfaceLayout';
 import { UI_SCALE_OPTION_STRINGS as UI_SCALE_OPTIONS } from '../../utils/uiScale';
 import './Settings.css';
 import { Monitor } from 'lucide-react';
@@ -29,6 +30,7 @@ export function SettingsAppearancePanel(props: SettingsAppearancePanelProps) {
 
   return (
     <>
+      <InterfaceLayoutSetting />
       <fieldset
         className="settings-general-fieldset anim-tab-enter"
         disabled={!generalLoaded}
