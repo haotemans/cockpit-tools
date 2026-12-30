@@ -19,7 +19,7 @@ const usage = [
 function run(command, args, stdout = 'pipe') {
   const result = childProcess.spawnSync(command, args, {
     cwd: root, stdio: ['ignore', stdout, stdout === 'inherit' ? 'inherit' : 'pipe'], encoding: 'utf8', windowsHide: true,
-    timeout: stdout === 'inherit' ? 0 : 300_000,
+    timeout: stdout === 'inherit' ? 7_200_000 : 300_000,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
@@ -51,9 +51,29 @@ function checkRun(runInfo, id, sha) {
   }
 }
 
+function watchRun(id, sha) {
+  const endpoint = 'actions/runs/' + id;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      run('gh', ['run', 'watch', String(id), '-R', 'github.com/' + fork, '--interval', '20', '--compact', '--exit-status'], 'inherit');
+      return api(endpoint);
+    } catch (error) {
+      // A disconnected watcher (e.g. unexpected EOF) does not stop the remote job.
+      // Reconnect only to this run, never retry the dispatch POST.
+      const current = api(endpoint);
+      checkRun(current, id, sha);
+      if (current.status === 'completed') return current;
+      if (attempt >= 3 || error.code === 'ETIMEDOUT') throw error;
+      console.warn('连接中断，继续跟踪同一云端运行 ' + id);
+    }
+  }
+}
+
 function selectArtifact(runInfo, id, sha, artifacts) {
   checkRun(runInfo, id, sha);
-  if (runInfo.status !== 'completed' || runInfo.conclusion !== 'success') throw Error('构建尚未成功。');
+  if (runInfo.status !== 'completed' || runInfo.conclusion !== 'success') {
+    throw Error('构建未成功，状态为 ' + (runInfo.conclusion || runInfo.status) + '。请查看上方运行链接。');
+  }
   const matches = artifacts.filter(item => item.name === artifactName && !item.expired);
   if (matches.length !== 1 || matches[0].workflow_run?.id !== id || matches[0].workflow_run.head_sha !== sha) {
     throw Error('缺少唯一且未过期的本次构建产物。');
@@ -116,9 +136,9 @@ function main(args, outputDir = output) {
   }
   console.log('https://github.com/' + fork + '/actions/runs/' + id);
   console.log('中断后可继续运行 node scripts/custom-updater/cloud-build.cjs --run ' + id);
-  run('gh', ['run', 'watch', String(id), '-R', 'github.com/' + fork, '--interval', '20', '--compact', '--exit-status'], 'inherit');
   const endpoint = 'actions/runs/' + id;
-  const artifact = selectArtifact(api(endpoint), id, sha, api(endpoint + '/artifacts').artifacts);
+  const info = watchRun(id, sha);
+  const artifact = selectArtifact(info, id, sha, api(endpoint + '/artifacts').artifacts);
   const file = path.join(outputDir, 'runs', String(id), 'Cockpit.Tools_' + sha.slice(0, 12) + '_x64-portable.zip');
   download(file, artifact.digest, fd => api('actions/artifacts/' + validId(artifact.id) + '/zip', [], fd));
 }

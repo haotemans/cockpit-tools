@@ -24,6 +24,7 @@ test('云端受阻时直接报告错误，恢复后只跟踪本次运行，续�
   let blocked = true;
   let dispatches = 0;
   let downloads = 0;
+  let watches = 0;
   const data = Buffer.from('sample archive');
   const digest = 'sha256:' + createHash('sha256').update(data).digest('hex');
   const json = value => ({ status: 0, stdout: JSON.stringify(value) });
@@ -33,6 +34,7 @@ test('云端受阻时直接报告错误，恢复后只跟踪本次运行，续�
     assert.equal(command, 'gh');
     if (args[0] === 'run') {
       assert.deepEqual(args.slice(1, 3), ['watch', '42']);
+      if (++watches === 1) return { status: 1, stderr: 'unexpected EOF' };
       return { status: 0 };
     }
     const prefix = 'repos/' + fork + '/';
@@ -44,7 +46,7 @@ test('云端受阻时直接报告错误，恢复后只跟踪本次运行，续�
         dispatches++;
         if (blocked) return { status: 1, stderr: 'HTTP 422: Actions has been disabled for this repository.' };
         return json({ workflow_run_id: 42 });
-      case 'actions/runs/42': return json(run);
+      case 'actions/runs/42': return json(watches === 1 ? { ...run, status: 'in_progress', conclusion: null } : run);
       case 'actions/runs/42/artifacts': return json({ artifacts: [{ ...artifact, id: 88, digest }] });
       case 'actions/artifacts/88/zip':
         downloads++;
@@ -59,6 +61,7 @@ test('云端受阻时直接报告错误，恢复后只跟踪本次运行，续�
   main([], dir);
   main(['--run', '42'], dir);
   assert.equal(dispatches, 2);
+  assert.equal(watches, 3);
   assert.equal(downloads, 1);
   assert.deepEqual(fs.readFileSync(path.join(dir, 'runs/42/Cockpit.Tools_aaaaaaaaaaaa_x64-portable.zip')), data);
 });

@@ -35,6 +35,14 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/release/verify-windows-runtime.ps1 -Executable 'target/release/cockpit-tools.exe','target/release/cockpit-cli.exe'
+          # --no-bundle does not populate the installer resource layout on a clean runner.
+          $config = Get-Content -LiteralPath src-tauri/tauri.conf.json -Raw | ConvertFrom-Json -AsHashtable
+          foreach ($resource in $config.bundle.resources.GetEnumerator()) {
+            $source = Join-Path 'src-tauri' $resource.Key
+            $destination = Join-Path 'target/release' $resource.Value
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+            Copy-Item -LiteralPath $source -Destination $destination -Force
+          }
           $version = (Get-Content -Raw -LiteralPath package.json | ConvertFrom-Json).version
           node scripts/release/build_windows_portable.cjs --version $version --release-dir target/release --output-dir "$env:RUNNER_TEMP/packages"
           if ($LASTEXITCODE) { throw '便携版打包失败' }
