@@ -17,6 +17,9 @@
 
 ## 3. 已运行验证与真实结果
 
+- **已验收**。[Windows 云端构建 52664832246](https://github.com/haotemans/cockpit-tools/actions/runs/52664832246) 在 `718b6cd48` 上完成全部 17 步。运行 `node scripts/custom-updater/cloud-build.cjs` 已自动下载，原提交上用 `--run 52664832246` 验证能复用文件，不重复触发或覆盖。
+- 产物为 `target/cloud-build/runs/52664832246/Cockpit.Tools_718b6cd48557_x64-portable.zip`，61,183,277 字节。GitHub 和本机的 SHA-256 均为 `d032ffa8d9cd53b3dc09ae1d8cc7de7cd9505c5acad73e429577faeb07927485`。包内 29 个文件，包括 v1.7.2 桌面端、CLI、25 项资源、说明和便携标记。两个程序都是 x64，25 项资源摘要均与当前安装匹配。仅保存 ZIP，未安装、替换或改动快捷方式。
+- [云端回归测试](https://github.com/haotemans/cockpit-tools/actions/runs/52664827356)通过。Linux 1,437 项、发布脚本 106 项通过，Windows 1,436 项通过、1 项 WSL 测试跳过。[CodeQL 分析](https://github.com/haotemans/cockpit-tools/actions/runs/52664827355)运行成功。
 - 本次 `actionlint` 检查两个工作流通过。`node --test scripts/custom-updater/*.test.cjs scripts/check_locales.test.cjs` 的 9 项测试通过，含模拟触发、暂停和续接。中文文案和定制保护检查通过。用旧运行编号实测拒绝不匹配的提交。`--release` 已下载并核对既有 v1.7.2 的 MSI 及签名文件摘要。
 - 在已登录的 Edge 维护者页面重新启用了该分叉的 Actions，已解决 `HTTP 422`。定制版同步检查 [52638537669](https://github.com/haotemans/cockpit-tools/actions/runs/52638537669) 成功识别同版本并跳过发布。早期运行 52638498036 显示排队但没有作业，取消返回 `HTTP 409`。
 - 云端运行 52639141708 的前端、桌面程序和 CLI 编译通过，打包报 `Missing portable resource: scripts/claude-desktop-auth-helper.cjs`。修复 `windows-portable.yml` 在 `--no-bundle` 后复制 25 项资源的步骤并逐个核对源文件。修复 `cloud-build.cjs` 监控遇到 `unexpected EOF` 时按原编号恢复，测试覆盖重连时不重复触发。
@@ -32,7 +35,9 @@
 
 ## 4. 未完成事项与下一步第一条指令
 
-1. 在项目根目录运行 `node scripts/custom-updater/cloud-build.cjs`。若返回 422，维护者登录 [Actions](https://github.com/haotemans/cockpit-tools/actions) 查看重新启用提示，若没有恢复入口，由仓库所有者联系 [GitHub Support](https://support.github.com/)。恢复后重试，不能改用本机编译。
+本次已完成。下次收到新的编译请求时按以下步骤执行。
+
+1. 在项目根目录用 `git status -sb` 核对工作区和 `origin/main`，推送需要编译的提交后，双击 `scripts/custom-updater/cloud-build.cmd` 或运行 `node scripts/custom-updater/cloud-build.cjs`。若返回 422，维护者登录 [Actions](https://github.com/haotemans/cockpit-tools/actions) 查看重新启用提示，若没有恢复入口，由仓库所有者联系 [GitHub Support](https://support.github.com/)。恢复后重试，不能改用本机编译。
 2. 记录运行编号和提交，断线后在同一提交运行 `node scripts/custom-updater/cloud-build.cjs --run 运行编号`。核对 `target/cloud-build/runs/<运行编号>/` 中的 ZIP、SHA-256 和包内桌面程序、CLI、资源及便携标记。不要把旧版 MSI 或其他运行的文件作为本次交付。
 3. 需要同步上游正式版时再检查 `custom-updater.yml`。同版本跳过，发布前核对合并结果、签名、远端标签与清单。合并冲突需人工解决，禁止强制覆盖。
 
