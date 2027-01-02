@@ -28,33 +28,13 @@ Cockpit Tools 是一个面向 AI 开发工具的桌面账号管理器。它把�
 
 ### Windows x64 定制版
 
-从[本仓库的发行页](https://github.com/haotemans/cockpit-tools/releases/latest)下载。首次切换时，原先用 MSI 的继续安装 MSI，原先用当前用户安装程序的选择 `-setup.exe`。进入「设置 → 关于」确认显示 `haotemans/cockpit-tools`，以后点「检查更新」即可。便携版需要手动解压 ZIP。
+**首次安装或切换到定制版**时，从[本仓库的发行页](https://github.com/haotemans/cockpit-tools/releases/latest)选择安装程序。原先使用 MSI 的继续安装 MSI，原先仅为当前用户安装的选择 `-setup.exe`。Windows 需要 Microsoft Edge WebView2 Runtime。
 
-[同步与发布](https://github.com/haotemans/cockpit-tools/actions/workflows/custom-updater.yml)每 4 小时检查一次上游正式版，也可手动运行。同版本跳过。工作流先在独立 Git 索引中合并，再运行定制检查、Windows 构建和独立签名。合并冲突时请在本地合并对应官方标签并解决冲突，测试后推送到 `main`，重新运行工作流。新的发行包通过核对后才会成为最新版。
-
-同步保留本仓库的工作流、发布脚本、此说明、`AGENTS.md`、`HANDOFF.md`、中文检查和已经移除的语言包。维护时单独审阅这些文件的上游改动。签名环境 `windows-updater` 仅允许 `main`，使用环境密钥 `COCKPIT_UPDATER_KEY`。不要随意更换公钥，已安装的客户端只接受对应密钥的签名。
-
-#### 手动云端编译并下载
-
-在本机准备好 Git、Node.js 和已登录的 GitHub CLI，推送要编译的提交到本仓库 `main`。双击 [cloud-build.cmd](scripts/custom-updater/cloud-build.cmd)，或在项目根目录运行以下命令。
-
-```powershell
-node scripts/custom-updater/cloud-build.cjs
-```
-
-脚本核对工作区和远端提交，触发 [Windows x64 云端编译](https://github.com/haotemans/cockpit-tools/actions/workflows/windows-portable.yml)，等待指定运行完成。下载后核对 SHA-256，文件保存在 `target/cloud-build/runs/<运行编号>/`。同版本也能编译。便携 ZIP 保留 7 天，不发布、不安装，也不会在本机编译。
-
-- 连接中断时，在同一提交上给命令加 `--run 运行编号`，可继续跟踪并下载。
-- 只需最新正式版 MSI 和签名时，加 `--release`，文件保存在 `target/cloud-build/releases/<版本>/`。此选项不启动编译。
-- 如果 GitHub 返回 `Actions has been disabled for this repository`，请维护者登录 [Actions 页](https://github.com/haotemans/cockpit-tools/actions)查看恢复提示，恢复后重新执行。
+**后续更新**请打开「设置 → 关于 → 检查更新」，确认更新来源为 `haotemans/cockpit-tools`，按软件提示安装已签名的新版本。不要手动替换本机程序。
 
 ### 其他系统
 
-macOS 和 Linux 可在[原项目发行页](https://github.com/jlcodes99/cockpit-tools/releases)下载官方版本，定制更新通道目前只提供 Windows x64。
-
-Windows 需要 Microsoft Edge WebView2 Runtime。便携版更新时，请退出旧版本后完整解压新压缩包，再从新目录启动。
-
-当前 Linux 构建主要按 Ubuntu 24.04 LTS 验证。需要自行构建时，参阅 [Ubuntu 24.04 编译指南](docs/build-wsl2-ubuntu24.md)。
+macOS 和 Linux 可在[原项目发行页](https://github.com/jlcodes99/cockpit-tools/releases)下载官方版本，定制更新通道目前只提供 Windows x64。当前 Linux 版本主要在 Ubuntu 24.04 LTS 上验证。
 
 ### macOS 使用 Homebrew
 
@@ -75,11 +55,11 @@ Codex 的高级用法可以从 [文档索引](docs/README.md) 进入，包括本
 
 ## 命令行
 
-桌面端安装包可能附带 `cockpit-cli`。也可以在仓库中直接运行：
+桌面端安装包可能附带 `cockpit-cli`。也可以在设置的命令行工具页面安装，然后运行以下命令。
 
 ```bash
-cargo run --locked --package cockpit-cli -- list codex --json
-cargo run --locked --package cockpit-cli -- switch codex "账号 ID" --json
+cockpit-cli list codex --json
+cockpit-cli switch codex "账号 ID" --json
 ```
 
 启动桌面端后，可以使用 CLI 查询平台和账号、刷新额度、切换账号、管理 Codex API 服务成员，以及运行支持的诊断任务。命令输出使用 JSON 时便于脚本处理，失败会通过非零退出码和标准错误返回。
@@ -107,38 +87,20 @@ docs/                 使用指南、设计记录、发布资料和历史文档
 
 根目录中的 `announcements.json` 和 `remote-config.json` 会被桌面端和构建流程直接读取，请保留在根目录。`dist/`、`target/` 和 `node_modules/` 属于生成或依赖目录，不纳入版本控制。
 
-## 本地开发
+## 开发与发布
 
-### 环境要求
+提交前请阅读 [AGENTS.md](AGENTS.md) 和[贡献指南](CONTRIBUTING.md)。
 
-- Node.js 18 或更高版本
-- npm 9 或更高版本
-- Rust stable 以及 Tauri 对当前操作系统的依赖
+- **仅修改文档**时，核对内容和差异。确认整次推送只有文档改动后，在提交说明中加入 `[skip ci]`，正常提交和推送，不编译、不发布、不下载。
+- **软件有改动**时，只在本仓库的 GitHub Actions 上编译，禁止本机编译。本机可以检查脚本、运行不触发编译的测试，例如 `node scripts/check_locales.cjs` 和 `node scripts/custom-updater/guard.cjs`。
 
-### 安装依赖与启动
+### Windows 定制版签名发布
 
-```bash
-npm install
-npm run tauri:dev
-```
+[定制版同步与发布](https://github.com/haotemans/cockpit-tools/actions/workflows/custom-updater.yml)每 4 小时检查一次上游正式版，也可在 `main` 上手动运行。同版本跳过编译和发布。发现新版本时，工作流先在独立 Git 索引中合并，再运行定制检查、Windows 构建和独立签名。遇到合并冲突时，先合并对应的官方标签并解决冲突，验证后推送到 `main`，再重新运行工作流。
 
-仅调试前端时，可以使用：
+跟踪工作流至结束。发布成功后，核对版本、签名及更新清单，用户即可在软件内更新。若云端受阻或同版本跳过，说明未发布的原因。
 
-```bash
-npm run dev
-```
-
-### 常用检查
-
-```bash
-npm run typecheck
-npm test
-npm run test:release
-npm run test:rust
-npm run build
-```
-
-发布流程和打包注意事项见 [发布流程](docs/release-process.md) 与 [Tauri 编译与打包规范](docs/TAURI_BUILD_GUIDE.md)。提交代码前请阅读 [贡献指南](CONTRIBUTING.md)。
+同步时保留本仓库的工作流、定制更新脚本、`README.md`、`AGENTS.md`、`HANDOFF.md` 和中文检查规则，已移除的语言包不会恢复。维护时单独审阅这些文件的上游改动。签名环境 `windows-updater` 仅允许 `main`，使用环境密钥 `COCKPIT_UPDATER_KEY`。不要随意更换公钥，已安装的客户端只接受对应密钥的签名。
 
 ## 数据与安全
 
